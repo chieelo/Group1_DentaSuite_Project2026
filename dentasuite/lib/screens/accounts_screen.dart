@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:dentasuite/model/staff.dart';
+import 'package:dentasuite/service/staff_service.dart';
 
 class AccountsScreen extends StatefulWidget {
   const AccountsScreen({super.key});
@@ -10,41 +12,19 @@ class AccountsScreen extends StatefulWidget {
 }
 
 class _AccountsScreenState extends State<AccountsScreen> {
+  final StaffService _staffService = StaffService();
   final TextEditingController searchController = TextEditingController();
 
-  final List<Map<String, dynamic>> accounts = [
-    {
-      'name': 'Alberta Assistant',
-      'username': 'admin01',
-      'email': 'admin@dentasuite.com',
-      'role': 'Administrator',
-      'status': 'Active',
-    },
-    {
-      'name': 'Juan Dentist',
-      'username': 'dentist01',
-      'email': 'dentist@dentasuite.com',
-      'role': 'Dentist',
-      'status': 'Active',
-    },
-    {
-      'name': 'Ana Assistant',
-      'username': 'assistant01',
-      'email': 'assistant@dentasuite.com',
-      'role': 'Assistant',
-      'status': 'Active',
-    },
-  ];
+  List<Staff> staffList = [];
+  String? _searchRouteId;
+  bool _isLoading = true;
+  String? _errorMessage;
+  int _requestId = 0;
 
-  List<Map<String, dynamic>> get filteredAccounts {
-    final query = searchController.text.toLowerCase();
-
-    return accounts.where((account) {
-      return account['name'].toString().toLowerCase().contains(query) ||
-          account['username'].toString().toLowerCase().contains(query) ||
-          account['email'].toString().toLowerCase().contains(query) ||
-          account['role'].toString().toLowerCase().contains(query);
-    }).toList();
+  @override
+  void initState() {
+    super.initState();
+    _fetchStaff();
   }
 
   @override
@@ -53,24 +33,99 @@ class _AccountsScreenState extends State<AccountsScreen> {
     super.dispose();
   }
 
-  void showAccountDialog({Map<String, dynamic>? account}) {
+  Future<void> _fetchStaff([String query = '']) async {
+    final requestId = ++_requestId;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      List<Staff> results;
+
+      if (query.trim().isEmpty) {
+        results = await _staffService.getStaffList();
+
+        if (results.isNotEmpty) {
+          _searchRouteId ??= results.first.id;
+        }
+      } else {
+        if (_searchRouteId == null) {
+          final allStaff = await _staffService.getStaffList();
+
+          if (allStaff.isEmpty) {
+            results = [];
+          } else {
+            _searchRouteId = allStaff.first.id;
+
+            results = await _staffService.searchStaff(
+              id: _searchRouteId!,
+              query: query.trim(),
+            );
+          }
+        } else {
+          results = await _staffService.searchStaff(
+            id: _searchRouteId!,
+            query: query.trim(),
+          );
+        }
+      }
+
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        staffList = results;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted || requestId != _requestId) return;
+
+      setState(() {
+        _isLoading = false;
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : const Color(0xFF0D203B),
+      ),
+    );
+  }
+
+  Future<void> showAccountDialog({Staff? account}) async {
     final isEditing = account != null;
 
-    final nameController = TextEditingController(
-      text: account?['name'] ?? '',
+    final firstNameController = TextEditingController(
+      text: account?.firstName ?? '',
+    );
+    final lastNameController = TextEditingController(
+      text: account?.lastName ?? '',
     );
     final usernameController = TextEditingController(
-      text: account?['username'] ?? '',
+      text: account?.username ?? '',
     );
+    final passwordController = TextEditingController();
     final emailController = TextEditingController(
-      text: account?['email'] ?? '',
+      text: account?.email ?? '',
+    );
+    final contactController = TextEditingController(
+      text: account?.contactNumber ?? '',
     );
 
-    String selectedRole = account?['role'] ?? 'Assistant';
+    final formKey = GlobalKey<FormState>();
 
-    showDialog(
+    int selectedRole = account?.userLevel ?? 2;
+
+    await showDialog<void>(
       context: context,
       builder: (dialogContext) {
+        bool isSaving = false;
+
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
@@ -82,49 +137,119 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
               ),
               content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _dialogField(nameController, 'Full Name'),
-                    const SizedBox(height: 12),
-                    _dialogField(usernameController, 'Username'),
-                    const SizedBox(height: 12),
-                    _dialogField(emailController, 'Email Address'),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: selectedRole,
-                      decoration: const InputDecoration(
-                        labelText: 'Account Role',
-                        border: OutlineInputBorder(),
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _dialogField(
+                        firstNameController,
+                        'First Name',
                       ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'Administrator',
-                          child: Text('Administrator'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Dentist',
-                          child: Text('Dentist'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Assistant',
-                          child: Text('Assistant'),
+                      const SizedBox(height: 12),
+                      _dialogField(
+                        lastNameController,
+                        'Last Name',
+                      ),
+                      const SizedBox(height: 12),
+                      _dialogField(
+                        usernameController,
+                        'Username',
+                        enabled: !isEditing,
+                      ),
+
+                      if (!isEditing) ...[
+                        const SizedBox(height: 12),
+                        _dialogField(
+                          passwordController,
+                          'Password',
+                          obscureText: true,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Password is required.';
+                            }
+
+                            if (value.length < 8) {
+                              return 'Password must be at least 8 characters.';
+                            }
+
+                            return null;
+                          },
                         ),
                       ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setDialogState(() {
-                            selectedRole = value;
-                          });
-                        }
-                      },
-                    ),
-                  ],
+
+                      const SizedBox(height: 12),
+                      _dialogField(
+                        emailController,
+                        'Email Address',
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Email is required.';
+                          }
+
+                          if (!value.contains('@') ||
+                              !value.contains('.')) {
+                            return 'Enter a valid email address.';
+                          }
+
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _dialogField(
+                        contactController,
+                        'Contact Number',
+                        keyboardType: TextInputType.phone,
+                      ),
+                      const SizedBox(height: 12),
+
+                      if (!isEditing)
+                        DropdownButtonFormField<int>(
+                          initialValue: selectedRole,
+                          decoration: const InputDecoration(
+                            labelText: 'Account Role',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 0,
+                              child: Text('Admin'),
+                            ),
+                            DropdownMenuItem(
+                              value: 1,
+                              child: Text('Dentist'),
+                            ),
+                            DropdownMenuItem(
+                              value: 2,
+                              child: Text('Assistant'),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              setDialogState(() {
+                                selectedRole = value;
+                              });
+                            }
+                          },
+                        )
+                      else
+                        InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Account Role',
+                            border: OutlineInputBorder(),
+                          ),
+                          child: Text(account.role),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
+                  onPressed: isSaving
+                      ? null
+                      : () => Navigator.pop(dialogContext),
                   child: const Text('Cancel'),
                 ),
                 ElevatedButton(
@@ -132,35 +257,71 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     backgroundColor: const Color(0xFF0D203B),
                     foregroundColor: Colors.white,
                   ),
-                  onPressed: () {
-                    if (nameController.text.trim().isEmpty ||
-                        usernameController.text.trim().isEmpty ||
-                        emailController.text.trim().isEmpty) {
-                      return;
-                    }
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) {
+                            return;
+                          }
 
-                    setState(() {
-                      final newAccount = {
-                        'name': nameController.text.trim(),
-                        'username': usernameController.text.trim(),
-                        'email': emailController.text.trim(),
-                        'role': selectedRole,
-                        'status': account?['status'] ?? 'Active',
-                      };
+                          setDialogState(() {
+                            isSaving = true;
+                          });
 
-                      if (isEditing) {
-                        final index = accounts.indexOf(account);
-                        if (index != -1) {
-                          accounts[index] = newAccount;
-                        }
-                      } else {
-                        accounts.add(newAccount);
-                      }
-                    });
+                          try {
+                            if (isEditing) {
+                              await _staffService.updateStaff(
+                                id: account.id,
+                                firstName: firstNameController.text,
+                                lastName: lastNameController.text,
+                                email: emailController.text,
+                                contactNumber: contactController.text,
+                              );
+                            } else {
+                              await _staffService.createStaff(
+                                username: usernameController.text,
+                                password: passwordController.text,
+                                firstName: firstNameController.text,
+                                lastName: lastNameController.text,
+                                email: emailController.text,
+                                contactNumber: contactController.text,
+                                userLevel: selectedRole,
+                                status: true,
+                              );
+                            }
 
-                    Navigator.pop(dialogContext);
-                  },
-                  child: Text(isEditing ? 'Save Changes' : 'Add Account'),
+                            if (!mounted) return;
+
+                            Navigator.pop(dialogContext);
+
+                            _showMessage(
+                              isEditing
+                                  ? 'Staff account updated successfully.'
+                                  : 'Staff account created successfully.',
+                            );
+
+                            await _fetchStaff(searchController.text);
+                          } catch (e) {
+                            setDialogState(() {
+                              isSaving = false;
+                            });
+
+                            _showMessage(
+                              e.toString().replaceFirst('Exception: ', ''),
+                              isError: true,
+                            );
+                          }
+                        },
+                  child: isSaving
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(isEditing ? 'Save Changes' : 'Add Account'),
                 ),
               ],
             );
@@ -168,14 +329,35 @@ class _AccountsScreenState extends State<AccountsScreen> {
         );
       },
     );
+
+    firstNameController.dispose();
+    lastNameController.dispose();
+    usernameController.dispose();
+    passwordController.dispose();
+    emailController.dispose();
+    contactController.dispose();
   }
 
   Widget _dialogField(
     TextEditingController controller,
-    String label,
-  ) {
-    return TextField(
+    String label, {
+    bool enabled = true,
+    bool obscureText = false,
+    TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
       controller: controller,
+      enabled: enabled,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      validator: validator ??
+          (value) {
+            if (value == null || value.trim().isEmpty) {
+              return '$label is required.';
+            }
+            return null;
+          },
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
@@ -183,22 +365,24 @@ class _AccountsScreenState extends State<AccountsScreen> {
     );
   }
 
-  void deleteAccount(Map<String, dynamic> account) {
-    showDialog(
+  Future<void> deleteAccount(Staff account) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: Text(
             'Delete Account',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           content: Text(
-            'Are you sure you want to delete ${account['name']}?',
+            'Are you sure you want to delete ${account.fullName}?',
             style: GoogleFonts.poppins(),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
@@ -206,18 +390,31 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () {
-                setState(() {
-                  accounts.remove(account);
-                });
-                Navigator.pop(dialogContext);
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Delete'),
             ),
           ],
         );
       },
     );
+
+    if (confirmed != true) return;
+
+    try {
+      await _staffService.deleteStaff(account.id);
+
+      if (!mounted) return;
+
+      _showMessage('Staff account deleted successfully.');
+      await _fetchStaff(searchController.text);
+    } catch (e) {
+      if (!mounted) return;
+
+      _showMessage(
+        e.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+      );
+    }
   }
 
   @override
@@ -225,8 +422,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : const Color(0xFF0D203B);
     final mutedColor = isDark ? Colors.white60 : Colors.grey.shade600;
-
-    final visibleAccounts = filteredAccounts;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -253,9 +448,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+
+              // Search
               TextField(
                 controller: searchController,
-                onChanged: (_) => setState(() {}),
+                onChanged: (value) => _fetchStaff(value),
                 decoration: InputDecoration(
                   hintText: 'Search accounts...',
                   prefixIcon: const Icon(Icons.search),
@@ -269,7 +466,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       ? IconButton(
                           onPressed: () {
                             searchController.clear();
-                            setState(() {});
+                            _fetchStaff();
                           },
                           icon: const Icon(Icons.close),
                         )
@@ -277,6 +474,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -299,6 +497,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -311,7 +510,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     ),
                   ),
                   Text(
-                    '${visibleAccounts.length} accounts',
+                    '${staffList.length} accounts',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       color: mutedColor,
@@ -320,134 +519,178 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              Expanded(
-                child: visibleAccounts.isEmpty
-                    ? Center(
-                        child: Text(
-                          'No accounts found.',
-                          style: GoogleFonts.poppins(color: mutedColor),
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: visibleAccounts.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final account = visibleAccounts[index];
 
-                          return Card(
-                            color: Theme.of(context).cardColor,
-                            elevation: 1,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+              Expanded(
+                child: _isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(),
+                      )
+                    : _errorMessage != null
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: Colors.red,
+                                  size: 40,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  _errorMessage!,
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.poppins(
+                                    color: mutedColor,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: () =>
+                                      _fetchStaff(searchController.text),
+                                  child: const Text('Try Again'),
+                                ),
+                              ],
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      CircleAvatar(
-                                        backgroundColor:
-                                            const Color(0xFFC2FFE1),
-                                        child: Text(
-                                          account['name']
-                                              .toString()
-                                              .split(' ')
-                                              .map((part) => part.isNotEmpty
-                                                  ? part[0]
-                                                  : '')
-                                              .take(2)
-                                              .join()
-                                              .toUpperCase(),
-                                          style: GoogleFonts.poppins(
-                                            color: const Color(0xFF0D203B),
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              account['name'],
-                                              style: GoogleFonts.poppins(
-                                                fontWeight: FontWeight.w700,
-                                                color: textColor,
+                          )
+                        : staffList.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'No accounts found.',
+                                  style: GoogleFonts.poppins(
+                                    color: mutedColor,
+                                  ),
+                                ),
+                              )
+                            : ListView.separated(
+                                itemCount: staffList.length,
+                                separatorBuilder: (_, index) =>
+                                    const SizedBox(height: 12),
+                                itemBuilder: (context, index) {
+                                  final account = staffList[index];
+
+                                  final initials = account.fullName
+                                      .split(' ')
+                                      .where((part) => part.isNotEmpty)
+                                      .map((part) => part[0])
+                                      .take(2)
+                                      .join()
+                                      .toUpperCase();
+
+                                  final statusColor = account.status
+                                      ? Colors.green
+                                      : Colors.red;
+
+                                  return Card(
+                                    color: Theme.of(context).cardColor,
+                                    elevation: 1,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(14),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              CircleAvatar(
+                                                backgroundColor:
+                                                    const Color(0xFFC2FFE1),
+                                                child: Text(
+                                                  initials,
+                                                  style: GoogleFonts.poppins(
+                                                    color:
+                                                        const Color(0xFF0D203B),
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                            Text(
-                                              '@${account['username']}',
-                                              style: GoogleFonts.poppins(
-                                                fontSize: 11,
-                                                color: mutedColor,
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      account.fullName,
+                                                      style:
+                                                          GoogleFonts.poppins(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: textColor,
+                                                      ),
+                                                    ),
+                                                    Text(
+                                                      '@${account.username}',
+                                                      style:
+                                                          GoogleFonts.poppins(
+                                                        fontSize: 11,
+                                                        color: mutedColor,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      PopupMenuButton<String>(
-                                        onSelected: (value) {
-                                          if (value == 'edit') {
-                                            showAccountDialog(
-                                              account: account,
-                                            );
-                                          } else if (value == 'delete') {
-                                            deleteAccount(account);
-                                          }
-                                        },
-                                        itemBuilder: (_) => const [
-                                          PopupMenuItem(
-                                            value: 'edit',
-                                            child: Text('Edit'),
+                                              PopupMenuButton<String>(
+                                                onSelected: (value) {
+                                                  if (value == 'edit') {
+                                                    showAccountDialog(
+                                                      account: account,
+                                                    );
+                                                  } else if (value == 'delete') {
+                                                    deleteAccount(account);
+                                                  }
+                                                },
+                                                itemBuilder: (_) => const [
+                                                  PopupMenuItem(
+                                                    value: 'edit',
+                                                    child: Text('Edit'),
+                                                  ),
+                                                  PopupMenuItem(
+                                                    value: 'delete',
+                                                    child: Text('Delete'),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
                                           ),
-                                          PopupMenuItem(
-                                            value: 'delete',
-                                            child: Text('Delete'),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            account.email,
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 12,
+                                              color: mutedColor,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
+                                          Row(
+                                            children: [
+                                              _roleChip(account.role),
+                                              const Spacer(),
+                                              Icon(
+                                                Icons.circle,
+                                                size: 8,
+                                                color: statusColor,
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                account.accountStatus,
+                                                style: GoogleFonts.poppins(
+                                                  fontSize: 11,
+                                                  color: statusColor,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    account['email'],
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 12,
-                                      color: mutedColor,
                                     ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                    children: [
-                                      _roleChip(account['role']),
-                                      const Spacer(),
-                                      Icon(
-                                        Icons.circle,
-                                        size: 8,
-                                        color: Colors.green,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        account['status'],
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 11,
-                                          color: Colors.green,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                  );
+                                },
                               ),
-                            ),
-                          );
-                        },
-                      ),
               ),
             ],
           ),

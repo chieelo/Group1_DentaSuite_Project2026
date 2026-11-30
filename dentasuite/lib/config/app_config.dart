@@ -10,6 +10,8 @@ class AppConfig {
 
   static const String usersUrl = '$baseUrl/users';
 
+  static const String staffUrl = '$baseUrl/staff';
+
   static const String updateAccountUrl = '$baseUrl/accounts/own';
 
   static const String changePasswordUrl = '$baseUrl/change_password';

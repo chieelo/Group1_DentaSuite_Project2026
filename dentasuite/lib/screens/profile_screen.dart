@@ -1,8 +1,10 @@
+import 'package:dentasuite/screens/change_password_screen.dart';
+import 'package:dentasuite/screens/personal_information_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:dentasuite/model/user.dart';
 
-import '../model/user.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   final bool isDarkMode;
   final ValueChanged<bool> onThemeChanged;
   final AppUser user;
@@ -18,6 +20,47 @@ class ProfileScreen extends StatelessWidget {
   static const Color navy = Color(0xFF0D203B);
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late AppUser _currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentUser = widget.user;
+  }
+
+  Future<void> _openPersonalInformation() async {
+    final updatedUser = await Navigator.push<AppUser>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PersonalInformationScreen(
+          user: _currentUser,
+        ),
+      ),
+    );
+
+    if (updatedUser != null && mounted) {
+      setState(() {
+        _currentUser = updatedUser;
+      });
+    }
+  }
+
+  Future<void> _openChangePassword() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChangePasswordScreen(
+          user: _currentUser,
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -29,14 +72,20 @@ class ProfileScreen extends StatelessWidget {
 
         CircleAvatar(
           radius: 45,
-          backgroundColor: isDark ? const Color(0xFF29435C) : mint,
-          child: Icon(Icons.person, color: isDark ? mint : navy, size: 50),
+          backgroundColor: isDark
+              ? const Color(0xFF29435C)
+              : ProfileScreen.mint,
+          child: Icon(
+            Icons.person,
+            color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
+            size: 50,
+          ),
         ),
 
         const SizedBox(height: 15),
 
         Text(
-          user.fullName,
+          _currentUser.fullName,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 19,
@@ -48,7 +97,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 4),
 
         Text(
-          user.email,
+          _currentUser.email,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12,
@@ -59,7 +108,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 5),
 
         Text(
-          '@${user.username}',
+          '@${_currentUser.username}',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12,
@@ -71,17 +120,20 @@ class ProfileScreen extends StatelessWidget {
 
         Center(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 6,
+            ),
             decoration: BoxDecoration(
-              color: mint,
+              color: ProfileScreen.mint,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              user.role,
+              _currentUser.role,
               style: const TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
-                color: navy,
+                color: ProfileScreen.navy,
               ),
             ),
           ),
@@ -97,14 +149,14 @@ class ProfileScreen extends StatelessWidget {
           context,
           Icons.person_outline,
           'Personal Information',
-          onTap: () {},
+          onTap: _openPersonalInformation,
         ),
 
         _profileOption(
           context,
           Icons.lock_outline,
           'Change Password',
-          onTap: () {},
+          onTap: _openChangePassword,
         ),
 
         _profileOption(
@@ -143,12 +195,16 @@ class ProfileScreen extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: SwitchListTile(
             value: isDark,
-            onChanged: onThemeChanged,
-            activeThumbColor: navy,
-            activeTrackColor: mint,
+            onChanged: widget.onThemeChanged,
+            activeThumbColor: ProfileScreen.navy,
+            activeTrackColor: ProfileScreen.mint,
             secondary: Icon(
-              isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-              color: isDark ? mint : navy,
+              isDark
+                  ? Icons.dark_mode_rounded
+                  : Icons.light_mode_rounded,
+              color: isDark
+                  ? ProfileScreen.mint
+                  : ProfileScreen.navy,
             ),
             title: Text(
               'Dark Mode',
@@ -174,12 +230,19 @@ class ProfileScreen extends StatelessWidget {
 
         OutlinedButton.icon(
           onPressed: () {
-            Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              '/',
+              (route) => false,
+            );
           },
           icon: const Icon(Icons.logout, color: Colors.red),
           label: const Text(
             'Log Out',
-            style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: Colors.red,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: Colors.redAccent),
@@ -224,10 +287,18 @@ class ProfileScreen extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          leading: Icon(icon, color: isDark ? mint : navy),
+          leading: Icon(
+            icon,
+            color: isDark
+                ? ProfileScreen.mint
+                : ProfileScreen.navy,
+          ),
           title: Text(
             title,
-            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface),
+            style: TextStyle(
+              fontSize: 12,
+              color: theme.colorScheme.onSurface,
+            ),
           ),
           trailing: Icon(
             Icons.chevron_right,
