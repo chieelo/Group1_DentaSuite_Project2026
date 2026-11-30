@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../config/app_config.dart';
 
 class PatientsService {
@@ -25,7 +27,9 @@ class PatientsService {
 
     final rows = decoded['patients'];
     if (rows is! List) {
-      throw Exception('Unexpected GET /patients response: patients list missing.');
+      throw Exception(
+        'Unexpected GET /patients response: patients list missing.',
+      );
     }
 
     return rows
@@ -68,6 +72,50 @@ class PatientsService {
     );
     final decoded = _decodeResponse(response);
     _ensureSuccess(response, decoded, 'delete patient');
+  }
+
+  Future<List<Map<String, dynamic>>> fetchDentalRecords(String pId) async {
+    final uri = Uri.parse(AppConfig.dentalRecordsUrl)
+        .replace(queryParameters: {'p_id': pId});
+
+    final response = await http.get(uri, headers: _headers);
+
+    print('Dental Records URL: $uri');
+    print('Dental Records Status: ${response.statusCode}');
+    print('Dental Records Body: ${response.body}');
+
+    final decoded = _decodeResponse(response);
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(
+        decoded['message']?.toString() ??
+            'Unable to retrieve dental records (${response.statusCode}).',
+      );
+    }
+
+    if (decoded['ok'] == false) {
+      throw Exception(
+        decoded['message']?.toString() ?? 'Unable to retrieve dental records.',
+      );
+    }
+
+    dynamic teeth = decoded['teeth'];
+
+    // Also handle a nested response, if the API wraps its data.
+    if (teeth == null && decoded['data'] is Map) {
+      teeth = decoded['data']['teeth'];
+    }
+
+    if (teeth is! List) {
+      throw Exception(
+        'Unexpected dental records response: teeth list is missing.',
+      );
+    }
+
+    return teeth
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
   }
 
   Map<String, dynamic> _decodeResponse(http.Response response) {

@@ -1,18 +1,23 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:dentasuite/service/patients_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../widgets/shared_widgets.dart';
 
 class ToothChartScreen extends StatefulWidget {
-  const ToothChartScreen({super.key});
+  final String? patientId;
+
+  const ToothChartScreen({super.key, this.patientId});
 
   @override
   State<ToothChartScreen> createState() => _ToothChartScreenState();
 }
 
 class _ToothChartScreenState extends State<ToothChartScreen> {
+  final PatientsService patientsService = PatientsService();
 
   final List<int> upperRight = [1, 2, 3, 4, 5, 6, 7, 8];
   final List<int> upperLeft = [9, 10, 11, 12, 13, 14, 15, 16];
@@ -20,71 +25,147 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
   final List<int> lowerRight = [32, 31, 30, 29, 28, 27, 26, 25];
   final List<int> lowerLeft = [24, 23, 22, 21, 20, 19, 18, 17];
 
-  final Map<int, Set<String>> selectedSurfaces = {};
+  Map<int, DentalRecord> dentalRecords = {};
 
+  bool isLoading = true;
+  String? errorMessage;
 
-  void toggleSurface(int toothNumber, String surface) {
-    setState(() {
-      selectedSurfaces.putIfAbsent(
-        toothNumber,
-        () => <String>{},
-      );
-
-      final toothSelections = selectedSurfaces[toothNumber]!;
-
-      if (toothSelections.contains(surface)) {
-        toothSelections.remove(surface);
-      } else {
-        toothSelections.add(surface);
-      }
-
-      if (toothSelections.isEmpty) {
-        selectedSurfaces.remove(toothNumber);
-      }
-    });
+  @override
+  void initState() {
+    super.initState();
+    fetchDentalRecords();
   }
 
-  void cancelSelection() {
-    setState(() {
-      selectedSurfaces.clear();
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Selection cleared.'),
-      ),
-    );
-  }
-
-  void saveSelection() {
-    final totalSurfaces = selectedSurfaces.values.fold<int>(
-      0,
-      (total, surfaces) => total + surfaces.length,
-    );
-
-    if (selectedSurfaces.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No tooth surfaces selected.'),
-        ),
-      );
+  Future<void> fetchDentalRecords() async {
+    if (widget.patientId == null || widget.patientId!.isEmpty) {
+      setState(() {
+        isLoading = false;
+        errorMessage = 'Patient ID is missing.';
+      });
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '$totalSurfaces surface(s) selected across '
-          '${selectedSurfaces.length} tooth/teeth.',
-        ),
-      ),
-    );
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
 
+    try {
+      final records = await patientsService.fetchDentalRecords(
+        widget.patientId!,
+      );
+
+      final Map<int, DentalRecord> loadedRecords = {};
+
+      for (final item in records) {
+        final record = DentalRecord.fromJson(item);
+        loadedRecords[record.toothNo] = record;
+      }
+
+      if (loadedRecords.length != 32) {
+        throw Exception(
+          'Expected 32 dental records, but received ${loadedRecords.length}.',
+        );
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        dentalRecords = loadedRecords;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+        errorMessage = e.toString();
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> _extractRecords(dynamic decoded) {
+    if (decoded is String) {
+      return _extractRecords(jsonDecode(decoded));
+    }
+
+    if (decoded is List) {
+      return decoded
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+
+    if (decoded is Map) {
+      final data = Map<String, dynamic>.from(decoded);
+
+      for (final key in ['body', 'data', 'records', 'dental_records']) {
+        if (data.containsKey(key)) {
+          final result = _extractRecords(data[key]);
+
+          if (result.isNotEmpty) {
+            return result;
+          }
+        }
+      }
+    }
+
+    return [];
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+
+    if (isLoading) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(
+              'Loading dental records...',
+              style: ts(context, 12, sub: true),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.error_outline, color: Colors.red, size: 38),
+              const SizedBox(height: 12),
+              Text(
+                'Unable to load dental records.',
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: p.textMain,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                errorMessage!,
+                textAlign: TextAlign.center,
+                style: ts(context, 10, sub: true),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: fetchDentalRecords,
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -96,7 +177,7 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
           const SizedBox(height: 5),
 
           Text(
-            'Select a tooth and mark the affected surfaces.',
+            'Viewing recorded dental conditions.',
             style: ts(context, 11, sub: true),
           ),
 
@@ -158,66 +239,23 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
 
           _legend(context),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: cancelSelection,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 14,
-                    ),
-                    side: BorderSide(
-                      color: p.border,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text(
-                    'Cancel',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: p.textMain,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: saveSelection,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 14,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text(
-                    'Save',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          Center(
+            child: Text(
+              '${dentalRecords.length} tooth/teeth with records',
+              style: ts(context, 10, sub: true),
+            ),
           ),
 
           const SizedBox(height: 12),
 
-          Center(
-            child: Text(
-              '${selectedSurfaces.length} tooth/teeth selected',
-              style: ts(context, 10, sub: true),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: fetchDentalRecords,
+              icon: const Icon(Icons.refresh, size: 17),
+              label: const Text('Refresh Records'),
             ),
           ),
         ],
@@ -236,10 +274,7 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: p.surface,
         border: Border.all(color: p.border),
@@ -247,14 +282,8 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
       ),
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 26,
-            color: primary,
-          ),
-
+          Icon(icon, size: 26, color: primary),
           const SizedBox(width: 10),
-
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -266,11 +295,7 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
                   color: p.textMain,
                 ),
               ),
-
-              Text(
-                subtitle,
-                style: ts(context, 10, sub: true),
-              ),
+              Text(subtitle, style: ts(context, 10, sub: true)),
             ],
           ),
         ],
@@ -290,10 +315,7 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(
-            left: 2,
-            bottom: 8,
-          ),
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -305,15 +327,10 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
                   color: p.textMain,
                 ),
               ),
-
-              Text(
-                subtitle,
-                style: ts(context, 9, sub: true),
-              ),
+              Text(subtitle, style: ts(context, 9, sub: true)),
             ],
           ),
         ),
-
         SizedBox(
           height: 205,
           child: ListView.separated(
@@ -323,10 +340,7 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
             itemBuilder: (context, index) {
               final toothNumber = teeth[index];
 
-              return _toothCard(
-                context,
-                toothNumber: toothNumber,
-              );
+              return _toothCard(context, toothNumber: toothNumber);
             },
           ),
         ),
@@ -334,29 +348,32 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
     );
   }
 
-  Widget _toothCard(
-    BuildContext context, {
-    required int toothNumber,
-  }) {
+  Widget _toothCard(BuildContext context, {required int toothNumber}) {
     final p = context.pal;
     final primary = Theme.of(context).colorScheme.primary;
 
-    final selected = selectedSurfaces[toothNumber] ?? <String>{};
+    final record = dentalRecords[toothNumber];
 
-    final hasSelection = selected.isNotEmpty;
+    final isMissing = record?.isMissing ?? false;
+    final isExtraction = record?.isExtraction ?? false;
+    final isUnerupted = record?.isUnerupted ?? false;
+
+    final surfaceColors =
+        record?.surfaceColors ??
+        {
+          'top': Colors.white,
+          'right': Colors.white,
+          'bottom': Colors.white,
+          'left': Colors.white,
+          'center': Colors.white,
+        };
 
     return Container(
       width: 108,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: p.surface,
-        border: Border.all(
-          color: hasSelection ? primary : p.border,
-          width: hasSelection ? 1.5 : 1,
-        ),
+        border: Border.all(color: p.border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -381,96 +398,88 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
 
           const SizedBox(height: 5),
 
-          SizedBox(
-            height: 65,
-            width: 54,
-            child: CustomPaint(
-              painter: ToothSidePainter(
-                color: p.textMain.withOpacity(0.75),
+          GestureDetector(
+            onTap: () {},
+            child: SizedBox(
+              width: 54,
+              height: 65,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Image.asset(
+                    'assets/images/T$toothNumber.png',
+                    width: 54,
+                    height: 65,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Icon(
+                        Icons.image_not_supported_outlined,
+                        size: 35,
+                        color: p.textMain,
+                      );
+                    },
+                  ),
+
+                  if (isUnerupted)
+                    Container(
+                      width: 43,
+                      height: 43,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.red, width: 3),
+                      ),
+                    ),
+
+                  if (isExtraction)
+                    const Icon(Icons.close, color: Colors.red, size: 54),
+                ],
               ),
             ),
           ),
 
           const SizedBox(height: 5),
 
-          _surfaceDiagram(
-            context,
-            toothNumber: toothNumber,
-            selected: selected,
+          _surfaceDiagram(surfaceColors: surfaceColors, isMissing: isMissing),
+
+          const SizedBox(height: 5),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Icon(
+                isMissing ? Icons.remove_circle : Icons.circle_outlined,
+                size: 13,
+                color: isMissing ? Colors.black : p.textSub,
+              ),
+              if (isExtraction)
+                const Icon(Icons.close, size: 14, color: Colors.red)
+              else
+                const SizedBox(width: 14),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _surfaceDiagram(
-    BuildContext context, {
-    required int toothNumber,
-    required Set<String> selected,
+  Widget _surfaceDiagram({
+    required Map<String, Color> surfaceColors,
+    required bool isMissing,
   }) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final p = context.pal;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (details) {
-        const diagramSize = 84.0;
-        final localPosition = details.localPosition;
-
-        final center = Offset(
-          diagramSize / 2,
-          diagramSize / 2,
-        );
-
-        final dx = localPosition.dx - center.dx;
-        final dy = localPosition.dy - center.dy;
-
-        final distance = math.sqrt(dx * dx + dy * dy);
-
-        const centerRadius = 18.0;
-
-        String surface;
-
-        if (distance <= centerRadius) {
-          surface = 'center';
-        } else {
-          final angle = math.atan2(dy, dx);
-
-          if (angle >= -math.pi / 4 &&
-              angle < math.pi / 4) {
-            surface = 'right';
+    final colors = isMissing
+        ? {
+            'top': Colors.black,
+            'right': Colors.black,
+            'bottom': Colors.black,
+            'left': Colors.black,
+            'center': Colors.black,
           }
+        : surfaceColors;
 
-          else if (angle >= math.pi / 4 &&
-              angle < 3 * math.pi / 4) {
-            surface = 'bottom';
-          }
-
-          else if (angle >= 3 * math.pi / 4 ||
-              angle < -3 * math.pi / 4) {
-            surface = 'left';
-          }
-
-          else {
-            surface = 'top';
-          }
-        }
-
-        toggleSurface(toothNumber, surface);
-      },
-      child: SizedBox(
-        width: 84,
-        height: 84,
-        child: CustomPaint(
-          painter: FiveSurfacePainter(
-            selected: selected,
-            primaryColor: primary,
-            borderColor: p.border,
-            backgroundColor: p.surface,
-            textColor: p.textMain,
-          ),
-        ),
-      ),
+    return SizedBox(
+      width: 84,
+      height: 84,
+      child: CustomPaint(painter: FiveSurfacePainter(surfaceColors: colors)),
     );
   }
 
@@ -496,33 +505,16 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
               color: p.textMain,
             ),
           ),
-
           const SizedBox(height: 10),
-
           Wrap(
             spacing: 14,
             runSpacing: 10,
             children: const [
-              _LegendItem(
-                label: 'Top',
-                letter: 'T',
-              ),
-              _LegendItem(
-                label: 'Left',
-                letter: 'L',
-              ),
-              _LegendItem(
-                label: 'Center',
-                letter: 'C',
-              ),
-              _LegendItem(
-                label: 'Right',
-                letter: 'R',
-              ),
-              _LegendItem(
-                label: 'Bottom',
-                letter: 'B',
-              ),
+              _LegendItem(label: 'Top', letter: 'T'),
+              _LegendItem(label: 'Left', letter: 'L'),
+              _LegendItem(label: 'Center', letter: 'C'),
+              _LegendItem(label: 'Right', letter: 'R'),
+              _LegendItem(label: 'Bottom', letter: 'B'),
             ],
           ),
         ],
@@ -531,14 +523,87 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
   }
 }
 
+class DentalRecord {
+  final int toothNo;
+
+  final Color centerColor;
+  final Color topColor;
+  final Color bottomColor;
+  final Color rightColor;
+  final Color leftColor;
+
+  final bool isMissing;
+  final bool isExtraction;
+  final bool isUnerupted;
+
+  DentalRecord({
+    required this.toothNo,
+    required this.centerColor,
+    required this.topColor,
+    required this.bottomColor,
+    required this.rightColor,
+    required this.leftColor,
+    required this.isMissing,
+    required this.isExtraction,
+    required this.isUnerupted,
+  });
+
+  factory DentalRecord.fromJson(Map<String, dynamic> json) {
+    return DentalRecord(
+      toothNo: int.parse(json['tooth_no'].toString()),
+      centerColor: _parseColor(json['center_color']),
+      topColor: _parseColor(json['top_color']),
+      bottomColor: _parseColor(json['bottom_color']),
+      rightColor: _parseColor(json['right_color']),
+      leftColor: _parseColor(json['left_color']),
+      isMissing: _parseBool(json['is_missing']),
+      isExtraction: _parseBool(json['is_extraction']),
+      isUnerupted: _parseBool(json['is_unerupted']),
+    );
+  }
+
+  Map<String, Color> get surfaceColors => {
+    'center': centerColor,
+    'top': topColor,
+    'bottom': bottomColor,
+    'right': rightColor,
+    'left': leftColor,
+  };
+
+  static Color _parseColor(dynamic value) {
+    if (value == null || value.toString().isEmpty) {
+      return Colors.white;
+    }
+
+    String hex = value.toString().replaceAll('#', '');
+
+    if (hex.length == 6) {
+      hex = 'FF$hex';
+    }
+
+    try {
+      return Color(int.parse(hex, radix: 16));
+    } catch (_) {
+      return Colors.white;
+    }
+  }
+
+  static bool _parseBool(dynamic value) {
+    if (value == true || value == 1) return true;
+
+    if (value is String) {
+      return value.toLowerCase() == 'true' || value == '1';
+    }
+
+    return false;
+  }
+}
+
 class _LegendItem extends StatelessWidget {
   final String label;
   final String letter;
 
-  const _LegendItem({
-    required this.label,
-    required this.letter,
-  });
+  const _LegendItem({required this.label, required this.letter});
 
   @override
   Widget build(BuildContext context) {
@@ -565,51 +630,28 @@ class _LegendItem extends StatelessWidget {
             ),
           ),
         ),
-
         const SizedBox(width: 5),
-
-        Text(
-          label,
-          style: ts(context, 10, sub: true),
-        ),
+        Text(label, style: ts(context, 10, sub: true)),
       ],
     );
   }
 }
 
 class FiveSurfacePainter extends CustomPainter {
-  final Set<String> selected;
-  final Color primaryColor;
-  final Color borderColor;
-  final Color backgroundColor;
-  final Color textColor;
+  final Map<String, Color> surfaceColors;
 
-  FiveSurfacePainter({
-    required this.selected,
-    required this.primaryColor,
-    required this.borderColor,
-    required this.backgroundColor,
-    required this.textColor,
-  });
+  FiveSurfacePainter({required this.surfaceColors});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(
-      size.width / 2,
-      size.height / 2,
-    );
+    final center = Offset(size.width / 2, size.height / 2);
 
     final radius = math.min(size.width, size.height) / 2 - 2;
     final centerRadius = radius * 0.43;
 
-    final surfaces = [
-      'top',
-      'right',
-      'bottom',
-      'left',
-    ];
+    const surfaces = ['top', 'right', 'bottom', 'left'];
 
-    final labels = {
+    const labels = {
       'top': 'T',
       'right': 'R',
       'bottom': 'B',
@@ -626,32 +668,29 @@ class FiveSurfacePainter extends CustomPainter {
       final path = Path()
         ..moveTo(center.dx, center.dy)
         ..arcTo(
-          Rect.fromCircle(
-            center: center,
-            radius: radius,
-          ),
+          Rect.fromCircle(center: center, radius: radius),
           startAngle,
           sweepAngle,
           false,
         )
         ..close();
 
-      final isSelected = selected.contains(surface);
+      final fillColor = surfaceColors[surface] ?? Colors.white;
 
-      final fillPaint = Paint()
-        ..color = isSelected
-            ? primaryColor
-            : backgroundColor
-        ..style = PaintingStyle.fill;
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = fillColor
+          ..style = PaintingStyle.fill,
+      );
 
-      canvas.drawPath(path, fillPaint);
-
-      final borderPaint = Paint()
-        ..color = borderColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2;
-
-      canvas.drawPath(path, borderPaint);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = Colors.grey
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
 
       final labelAngle = startAngle + sweepAngle / 2;
       final labelRadius = (radius + centerRadius) / 2;
@@ -665,19 +704,17 @@ class FiveSurfacePainter extends CustomPainter {
         canvas,
         labels[surface]!,
         labelPosition,
-        isSelected ? Colors.white : textColor,
+        _textColor(fillColor),
       );
     }
 
-    final centerSelected = selected.contains('center');
+    final centerColor = surfaceColors['center'] ?? Colors.white;
 
     canvas.drawCircle(
       center,
       centerRadius,
       Paint()
-        ..color = centerSelected
-            ? primaryColor
-            : backgroundColor
+        ..color = centerColor
         ..style = PaintingStyle.fill,
     );
 
@@ -685,25 +722,19 @@ class FiveSurfacePainter extends CustomPainter {
       center,
       centerRadius,
       Paint()
-        ..color = borderColor
+        ..color = Colors.grey
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2,
     );
 
-    _drawLabel(
-      canvas,
-      'C',
-      center,
-      centerSelected ? Colors.white : textColor,
-    );
+    _drawLabel(canvas, 'C', center, _textColor(centerColor));
   }
 
-  void _drawLabel(
-    Canvas canvas,
-    String text,
-    Offset position,
-    Color color,
-  ) {
+  Color _textColor(Color background) {
+    return background.computeLuminance() < 0.45 ? Colors.white : Colors.black;
+  }
+
+  void _drawLabel(Canvas canvas, String text, Offset position, Color color) {
     final textPainter = TextPainter(
       text: TextSpan(
         text: text,
@@ -729,122 +760,6 @@ class FiveSurfacePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant FiveSurfacePainter oldDelegate) {
-    return oldDelegate.selected != selected ||
-        oldDelegate.primaryColor != primaryColor ||
-        oldDelegate.borderColor != borderColor ||
-        oldDelegate.backgroundColor != backgroundColor ||
-        oldDelegate.textColor != textColor;
-  }
-}
-
-class ToothSidePainter extends CustomPainter {
-  final Color color;
-
-  ToothSidePainter({
-    required this.color,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final path = Path();
-
-    path.moveTo(size.width * 0.24, size.height * 0.12);
-
-    path.quadraticBezierTo(
-      size.width * 0.12,
-      size.height * 0.04,
-      size.width * 0.20,
-      size.height * 0.36,
-    );
-
-    path.quadraticBezierTo(
-      size.width * 0.18,
-      size.height * 0.48,
-      size.width * 0.30,
-      size.height * 0.52,
-    );
-
-    path.quadraticBezierTo(
-      size.width * 0.50,
-      size.height * 0.58,
-      size.width * 0.70,
-      size.height * 0.52,
-    );
-
-    path.quadraticBezierTo(
-      size.width * 0.84,
-      size.height * 0.46,
-      size.width * 0.80,
-      size.height * 0.30,
-    );
-
-    path.quadraticBezierTo(
-      size.width * 0.88,
-      size.height * 0.04,
-      size.width * 0.68,
-      size.height * 0.12,
-    );
-
-    path.quadraticBezierTo(
-      size.width * 0.50,
-      size.height * 0.20,
-      size.width * 0.24,
-      size.height * 0.12,
-    );
-
-    path.moveTo(size.width * 0.32, size.height * 0.50);
-
-    path.quadraticBezierTo(
-      size.width * 0.28,
-      size.height * 0.62,
-      size.width * 0.34,
-      size.height * 0.78,
-    );
-
-    path.quadraticBezierTo(
-      size.width * 0.38,
-      size.height * 0.94,
-      size.width * 0.46,
-      size.height * 0.98,
-    );
-
-    path.quadraticBezierTo(
-      size.width * 0.54,
-      size.height * 0.88,
-      size.width * 0.58,
-      size.height * 0.68,
-    );
-
-    path.quadraticBezierTo(
-      size.width * 0.62,
-      size.height * 0.58,
-      size.width * 0.68,
-      size.height * 0.50,
-    );
-
-    canvas.drawPath(path, paint);
-
-    final detailPath = Path()
-      ..moveTo(size.width * 0.24, size.height * 0.40)
-      ..quadraticBezierTo(
-        size.width * 0.50,
-        size.height * 0.48,
-        size.width * 0.80,
-        size.height * 0.38,
-      );
-
-    canvas.drawPath(detailPath, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant ToothSidePainter oldDelegate) {
-    return oldDelegate.color != color;
+    return oldDelegate.surfaceColors.toString() != surfaceColors.toString();
   }
 }

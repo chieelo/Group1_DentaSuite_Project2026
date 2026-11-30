@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../config/app_config.dart';
 
 class PatientService {
@@ -96,12 +98,13 @@ class PatientService {
           : <String, dynamic>{};
 
       final result = <String, String>{};
+      final patientId = patient['p_id']?.toString() ?? '';
 
       for (final field in patientFields) {
-        result[field] = _string(patient[field]);
+        result[field] = field == 'p_id' ? patientId : _string(patient[field]);
       }
 
-      result['id'] = _string(patient['p_id']);
+      result['id'] = patientId;
       result['name'] = _string(patient['p_name']);
       result['age'] = _string(patient['p_age']);
       result['gender'] = _string(patient['p_gender']);

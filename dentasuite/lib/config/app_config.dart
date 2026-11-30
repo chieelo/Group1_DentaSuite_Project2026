@@ -13,4 +13,7 @@ class AppConfig {
   static const String updateAccountUrl = '$baseUrl/accounts/own';
 
   static const String changePasswordUrl = '$baseUrl/change_password';
+
+  static const String dentalRecordsUrl =
+    'https://3c64tbzmtd.execute-api.ap-southeast-2.amazonaws.com/dev/dental_records';
 }

@@ -368,7 +368,7 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
   }
 
   Widget _dentalChart(BuildContext context) {
-    return const ToothChartScreen();
+    return ToothChartScreen(patientId: patient['id'] ?? patient['p_id']);
   }
 
   Widget _treatmentHistory(BuildContext context) {
