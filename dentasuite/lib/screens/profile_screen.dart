@@ -1,3 +1,4 @@
+
 import 'package:dentasuite/screens/change_password_screen.dart';
 import 'package:dentasuite/screens/personal_information_screen.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +36,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final updatedUser = await Navigator.push<AppUser>(
       context,
       MaterialPageRoute(
-        builder: (context) => PersonalInformationScreen(user: _currentUser),
+        builder: (context) => PersonalInformationScreen(
+          user: _currentUser,
+        ),
       ),
     );
 
@@ -50,8 +53,216 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ChangePasswordScreen(user: _currentUser),
+        builder: (context) => ChangePasswordScreen(
+          user: _currentUser,
+        ),
       ),
+    );
+  }
+
+  void _showAboutDentaSuite() {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    const members = [
+      'Awit, Julia Theressa',
+      'Borromeo, Elisha Sophia',
+      'Cesista, Kristen Jelaena',
+      'Cobarrubias, Ivan',
+      'Dela Rosa, Roland',
+      'Deloyola, Jhen Reyniel',
+      'Mayo, Zyann Lynn',
+      'Mercado, Consuelo',
+      'Quijano, Julian Philip',
+      'Tagaytay, Gabriel',
+    ];
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: theme.cardColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+
+          title: Column(
+            children: [
+              CircleAvatar(
+                radius: 32,
+                backgroundColor: isDark
+                    ? const Color(0xFF29435C)
+                    : ProfileScreen.mint,
+                child: Icon(
+                  Icons.medical_services_rounded,
+                  size: 32,
+                  color: isDark
+                      ? ProfileScreen.mint
+                      : ProfileScreen.navy,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'About DentaSuite',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Project Overview',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isDark
+                          ? ProfileScreen.mint
+                          : ProfileScreen.navy,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    'DentaSuite is a management system designed to '
+                    'streamline and modernize the workings of a dental '
+                    'clinic by providing a centralized platform where '
+                    'patient and dental records can be accessed, updated, '
+                    'and maintained. This is accessible through a '
+                    'Flutter-based mobile application connected to '
+                    'AWS cloud services.',
+                    textAlign: TextAlign.justify,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.6,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  Text(
+                    'Developed By',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isDark
+                          ? ProfileScreen.mint
+                          : ProfileScreen.navy,
+                    ),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  Text(
+                    'BS Applied Mathematics with Specialization in '
+                    'IT and Data Science\n'
+                    'Far Eastern University – Manila',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.6,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  Text(
+                    'Project Members',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isDark
+                          ? ProfileScreen.mint
+                          : ProfileScreen.navy,
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  ...members.asMap().entries.map((entry) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 9),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 22,
+                            height: 22,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF29435C)
+                                  : ProfileScreen.mint,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${entry.key + 1}',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? ProfileScreen.mint
+                                    : ProfileScreen.navy,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              entry.value,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
+
+          actions: [
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                style: FilledButton.styleFrom(
+                  backgroundColor: ProfileScreen.navy,
+                  foregroundColor: ProfileScreen.mint,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text(
+                  'Close',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -115,7 +326,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         Center(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 6,
+            ),
             decoration: BoxDecoration(
               color: ProfileScreen.mint,
               borderRadius: BorderRadius.circular(20),
@@ -153,23 +367,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         _profileOption(
           context,
-          Icons.settings_outlined,
-          'Application Settings',
-          onTap: () {},
-        ),
-
-        _profileOption(
-          context,
-          Icons.help_outline,
-          'Help and Support',
-          onTap: () {},
-        ),
-
-        _profileOption(
-          context,
           Icons.info_outline,
           'About DentaSuite',
-          onTap: () {},
+          onTap: _showAboutDentaSuite,
         ),
 
         const SizedBox(height: 25),
@@ -191,8 +391,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             activeThumbColor: ProfileScreen.navy,
             activeTrackColor: ProfileScreen.mint,
             secondary: Icon(
-              isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-              color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
+              isDark
+                  ? Icons.dark_mode_rounded
+                  : Icons.light_mode_rounded,
+              color: isDark
+                  ? ProfileScreen.mint
+                  : ProfileScreen.navy,
             ),
             title: Text(
               'Dark Mode',
@@ -218,12 +422,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         OutlinedButton.icon(
           onPressed: () {
-            Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              '/',
+              (route) => false,
+            );
           },
           icon: const Icon(Icons.logout, color: Colors.red),
           label: const Text(
             'Log Out',
-            style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: Colors.red,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: Colors.redAccent),
@@ -270,11 +481,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: ListTile(
           leading: Icon(
             icon,
-            color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
+            color: isDark
+                ? ProfileScreen.mint
+                : ProfileScreen.navy,
           ),
           title: Text(
             title,
-            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface),
+            style: TextStyle(
+              fontSize: 12,
+              color: theme.colorScheme.onSurface,
+            ),
           ),
           trailing: Icon(
             Icons.chevron_right,
