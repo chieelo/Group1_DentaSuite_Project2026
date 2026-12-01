@@ -61,7 +61,7 @@ class _DentaSuiteHomeScreenState
         label: 'Patients',
         icon: Icons.people_alt_outlined,
         selectedIcon: Icons.people_alt_rounded,
-        page: const PatientsScreen(),
+        page: PatientsScreen(user: user)
       ),
       NavItem(
         label: 'Treatments',

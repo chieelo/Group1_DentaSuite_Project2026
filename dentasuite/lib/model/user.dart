@@ -25,7 +25,7 @@ class AppUser {
       firstName: json['a_firstname']?.toString() ?? '',
       lastName: json['a_lastname']?.toString() ?? '',
       contactNumber: json['a_contactnumber']?.toString() ?? '',
-      userLevel: int.parse(json['a_userlvl'].toString()),
+      userLevel: int.tryParse(json['a_userlvl']?.toString() ?? '') ?? -1,
     );
   }
 

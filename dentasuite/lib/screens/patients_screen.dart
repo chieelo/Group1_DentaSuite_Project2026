@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'patient_details_screen.dart';
+import '../model/user.dart';
 import 'edit_patient_screen.dart';
 import '../service/patient_service.dart';
 import '../widgets/shared_widgets.dart';
 
 class PatientsScreen extends StatefulWidget {
-  const PatientsScreen({super.key});
+  final AppUser user;
+
+  const PatientsScreen({super.key, required this.user});
 
   @override
   State<PatientsScreen> createState() => _PatientsScreenState();
@@ -144,7 +147,12 @@ class _PatientsScreenState extends State<PatientsScreen> {
   Future<void> _openPatientDetails(Map<String, String> patient) async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => PatientDetailsScreen(patient: patient)),
+      MaterialPageRoute(
+        builder: (_) => PatientDetailsScreen(
+          patient: patient,
+          userLevel: widget.user.userLevel,
+        ),
+      ),
     );
 
     if (!mounted) return;

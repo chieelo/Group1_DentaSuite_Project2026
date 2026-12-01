@@ -101,7 +101,6 @@ class PatientsService {
 
     dynamic teeth = decoded['teeth'];
 
-    // Also handle a nested response, if the API wraps its data.
     if (teeth == null && decoded['data'] is Map) {
       teeth = decoded['data']['teeth'];
     }
@@ -116,6 +115,43 @@ class PatientsService {
         .whereType<Map>()
         .map((row) => Map<String, dynamic>.from(row))
         .toList();
+  }
+
+  Future<void> updateDentalRecords(
+    String patientId,
+    List<Map<String, dynamic>> teeth,
+  ) async {
+    final uri = Uri.parse(AppConfig.dentalRecordsUrl);
+
+    final teethWithPatientId = teeth.map((tooth) {
+      return {...tooth, 'p_id': patientId};
+    }).toList();
+
+    final response = await http.patch(
+      uri,
+      headers: _headers,
+      body: jsonEncode({'teeth': teethWithPatientId}),
+    );
+
+    print('Update Dental Records URL: $uri');
+    print('Update Dental Records Status: ${response.statusCode}');
+    print('Update Dental Records Body: ${response.body}');
+
+    final decoded = _decodeResponse(response);
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(
+        decoded['error'] ??
+            decoded['message'] ??
+            'Unable to update dental records.',
+      );
+    }
+
+    if (decoded['ok'] == false) {
+      throw Exception(
+        decoded['message']?.toString() ?? 'Unable to update dental records.',
+      );
+    }
   }
 
   Map<String, dynamic> _decodeResponse(http.Response response) {

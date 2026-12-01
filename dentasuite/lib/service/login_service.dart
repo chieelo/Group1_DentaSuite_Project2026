@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:dentasuite/config/app_config.dart';
 import 'package:dentasuite/model/user.dart';
 import 'package:http/http.dart' as http;
@@ -14,10 +15,7 @@ class LoginService {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
-      body: jsonEncode({
-        'a_username': username.trim(),
-        'a_password': password,
-      }),
+      body: jsonEncode({'a_username': username.trim(), 'a_password': password}),
     );
 
     Map<String, dynamic> responseData = {};
@@ -39,9 +37,8 @@ class LoginService {
       );
     }
 
-    final userData = responseData['user'] ??
-        responseData['data'] ??
-        responseData;
+    final userData =
+        responseData['user'] ?? responseData['data'] ?? responseData;
 
     if (userData is! Map<String, dynamic> ||
         userData['a_id'] == null ||
@@ -51,13 +48,14 @@ class LoginService {
       );
     }
 
+    print('USER DATA: $userData');
+    print('USER LEVEL: ${userData['a_userlvl']}');
+    print('USER LEVEL TYPE: ${userData['a_userlvl'].runtimeType}');
+
     final loginUser = AppUser.fromJson(userData);
 
-    if (loginUser.userLevel < 0 ||
-        loginUser.userLevel > 2) {
-      throw Exception(
-        'Your account has an invalid user role.',
-      );
+    if (loginUser.userLevel < 0 || loginUser.userLevel > 2) {
+      throw Exception('Your account has an invalid user role.');
     }
 
     return loginUser;

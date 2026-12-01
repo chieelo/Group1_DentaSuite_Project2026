@@ -6,8 +6,9 @@ import 'edit_patient_screen.dart';
 
 class PatientDetailsScreen extends StatefulWidget {
   final Map<String, String> patient;
+  final int userLevel;
 
-  const PatientDetailsScreen({super.key, required this.patient});
+  const PatientDetailsScreen({super.key, required this.patient, required this.userLevel});
 
   @override
   State<PatientDetailsScreen> createState() => _PatientDetailsScreenState();
@@ -368,7 +369,10 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
   }
 
   Widget _dentalChart(BuildContext context) {
-    return ToothChartScreen(patientId: patient['id'] ?? patient['p_id']);
+    return ToothChartScreen(
+      patientId: patient['id'] ?? patient['p_id'],
+      userLevel: widget.userLevel,
+    );
   }
 
   Widget _treatmentHistory(BuildContext context) {
