@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -8,10 +7,7 @@ import '../widgets/shared_widgets.dart';
 class DashboardScreen extends StatelessWidget {
   final AppUser user;
 
-  const DashboardScreen({
-    super.key,
-    required this.user,
-  });
+  const DashboardScreen({super.key, required this.user});
 
   String _greeting() {
     final h = DateTime.now().hour;
@@ -21,13 +17,21 @@ class DashboardScreen extends StatelessWidget {
   }
 
   String _dateLabel() {
-    const days = [
-      'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
-    ];
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
 
     final n = DateTime.now();
@@ -133,10 +137,7 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 12),
 
           appCard(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 4,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Column(
               children: [
                 _activity(
@@ -185,8 +186,7 @@ class DashboardScreen extends StatelessWidget {
   }
 
   Widget _hero(BuildContext context) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final firstName = user.firstName.trim().isEmpty
         ? user.role
@@ -197,10 +197,7 @@ class DashboardScreen extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: isDark
             ? const LinearGradient(
-                colors: [
-                  Color(0xFF18344F),
-                  Color(0xFF0D203B),
-                ],
+                colors: [Color(0xFF18344F), Color(0xFF0D203B)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               )
@@ -218,16 +215,8 @@ class DashboardScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         child: Stack(
           children: [
-            Positioned(
-              right: -28,
-              top: -28,
-              child: _circle(120, 0.07),
-            ),
-            Positioned(
-              right: 44,
-              bottom: -46,
-              child: _circle(100, 0.05),
-            ),
+            Positioned(right: -28, top: -28, child: _circle(120, 0.07)),
+            Positioned(right: 44, bottom: -46, child: _circle(100, 0.05)),
             Padding(
               padding: const EdgeInsets.all(22),
               child: Row(
@@ -242,9 +231,7 @@ class DashboardScreen extends StatelessWidget {
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(
-                              alpha: 0.14,
-                            ),
+                            color: Colors.white.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
@@ -331,27 +318,15 @@ class DashboardScreen extends StatelessWidget {
   ) {
     return Expanded(
       child: appCard(
-        padding: const EdgeInsets.symmetric(
-          vertical: 16,
-          horizontal: 6,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
         child: Column(
           children: [
-            iconBubble(
-              icon,
-              color,
-              size: 46,
-              iconSize: 24,
-            ),
+            iconBubble(icon, color, size: 46, iconSize: 24),
             const SizedBox(height: 10),
             Text(
               label,
               textAlign: TextAlign.center,
-              style: ts(
-                context,
-                11,
-                weight: FontWeight.w600,
-              ),
+              style: ts(context, 11, weight: FontWeight.w600),
             ),
           ],
         ),
@@ -371,36 +346,18 @@ class DashboardScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          iconBubble(
-            icon,
-            color,
-            size: 40,
-            iconSize: 20,
-          ),
+          iconBubble(icon, color, size: 40, iconSize: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: ts(
-                    context,
-                    12,
-                    weight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  name,
-                  style: ts(context, 11, sub: true),
-                ),
+                Text(title, style: ts(context, 12, weight: FontWeight.w600)),
+                Text(name, style: ts(context, 11, sub: true)),
               ],
             ),
           ),
-          Text(
-            date,
-            style: ts(context, 10, sub: true),
-          ),
+          Text(date, style: ts(context, 10, sub: true)),
         ],
       ),
     );

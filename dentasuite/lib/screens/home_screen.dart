@@ -1,4 +1,3 @@
-
 import 'package:dentasuite/widgets/app_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,7 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../model/user.dart';
 import '../widgets/shared_widgets.dart';
 import 'dashboard_screen.dart';
-import 'patients_screen.dart';
+import 'package:dentasuite/screens/patient/patients_screen.dart';
+
 import 'treatments_screen.dart';
 import 'certificates_screen.dart';
 import 'accounts_screen.dart';
@@ -25,8 +25,7 @@ class DentaSuiteHomeScreen extends StatefulWidget {
   });
 
   @override
-  State<DentaSuiteHomeScreen> createState() =>
-      _DentaSuiteHomeScreenState();
+  State<DentaSuiteHomeScreen> createState() => _DentaSuiteHomeScreenState();
 }
 
 class NavItem {
@@ -43,8 +42,7 @@ class NavItem {
   });
 }
 
-class _DentaSuiteHomeScreenState
-    extends State<DentaSuiteHomeScreen> {
+class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
   int selectedIndex = 0;
 
   List<NavItem> get navigationItems {
@@ -61,7 +59,9 @@ class _DentaSuiteHomeScreenState
         label: 'Patients',
         icon: Icons.people_alt_outlined,
         selectedIcon: Icons.people_alt_rounded,
-        page: const PatientsScreen(),
+        // MERGED: from your groupmate's version. Passes the logged-in user
+        // so the Patients screen can send their level to Patient Details.
+        page: PatientsScreen(user: user),
       ),
       NavItem(
         label: 'Treatments',
@@ -108,10 +108,7 @@ class _DentaSuiteHomeScreenState
         elevation: 0,
         title: Row(
           children: [
-            const AppLogo(
-              width: 30,
-              height: 30,
-            ),
+            const AppLogo(width: 30, height: 30),
             const SizedBox(width: 10),
             Text(
               'DentaSuite',
@@ -139,10 +136,7 @@ class _DentaSuiteHomeScreenState
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            color: p.border,
-          ),
+          child: Divider(height: 1, color: p.border),
         ),
       ),
 
@@ -153,9 +147,7 @@ class _DentaSuiteHomeScreenState
 
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: p.border),
-          ),
+          border: Border(top: BorderSide(color: p.border)),
         ),
         child: NavigationBar(
           selectedIndex: selectedIndex,

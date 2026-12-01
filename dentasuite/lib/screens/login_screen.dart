@@ -1,4 +1,3 @@
-
 import 'package:dentasuite/screens/home_screen.dart';
 import 'package:dentasuite/service/login_service.dart';
 import 'package:flutter/material.dart';
@@ -18,11 +17,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController usernameController =
-      TextEditingController();
+  final TextEditingController usernameController = TextEditingController();
 
-  final TextEditingController passwordController =
-      TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
 
   final LoginService loginService = LoginService();
 
@@ -36,26 +33,20 @@ class _LoginScreenState extends State<LoginScreen> {
   static const double designWidth = 928;
   static const double designHeight = 1648;
 
-  bool get isDark =>
-      Theme.of(context).brightness == Brightness.dark;
+  bool get isDark => Theme.of(context).brightness == Brightness.dark;
 
-  Color get mainText =>
-      isDark ? const Color(0xFFEAF2FB) : navy;
+  Color get mainText => isDark ? const Color(0xFFEAF2FB) : navy;
 
-  Color get secondaryText =>
-      isDark ? const Color(0xFF9FB3C8) : gray;
+  Color get secondaryText => isDark ? const Color(0xFF9FB3C8) : gray;
 
-  Color get fieldBackground =>
-      isDark ? const Color(0xFF1B2F4B) : Colors.white;
+  Color get fieldBackground => isDark ? const Color(0xFF1B2F4B) : Colors.white;
 
   Color get fieldBorder =>
       isDark ? const Color(0xFF49617E) : const Color(0xFFCACDD0);
 
-  Color get buttonBackground =>
-      isDark ? mint : navy;
+  Color get buttonBackground => isDark ? mint : navy;
 
-  Color get buttonForeground =>
-      isDark ? navy : Colors.white;
+  Color get buttonForeground => isDark ? navy : Colors.white;
 
   @override
   void dispose() {
@@ -99,20 +90,14 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       );
-
     } catch (e) {
       if (!mounted) return;
 
       debugPrint('Login Error: $e');
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
-        ),
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
-
     } finally {
       if (mounted) {
         setState(() {
@@ -126,30 +111,18 @@ class _LoginScreenState extends State<LoginScreen> {
     return InputDecoration(
       filled: true,
       fillColor: fieldBackground,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 14,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: fieldBorder,
-          width: 2,
-        ),
+        borderSide: BorderSide(color: fieldBorder, width: 2),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: fieldBorder,
-          width: 2,
-        ),
+        borderSide: BorderSide(color: fieldBorder, width: 2),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: isDark ? mint : navy,
-          width: 2,
-        ),
+        borderSide: BorderSide(color: isDark ? mint : navy, width: 2),
       ),
     );
   }
@@ -157,9 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF08111F)
-          : Colors.white,
+      backgroundColor: isDark ? const Color(0xFF08111F) : Colors.white,
       body: Stack(
         children: [
           Positioned.fill(
@@ -225,10 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Text(
             'Enter your details below.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 35,
-              color: secondaryText,
-            ),
+            style: TextStyle(fontSize: 35, color: secondaryText),
           ),
         ),
 
@@ -246,10 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: usernameController,
                 cursorColor: isDark ? mint : navy,
-                style: TextStyle(
-                  fontSize: 35,
-                  color: mainText,
-                ),
+                style: TextStyle(fontSize: 35, color: mainText),
                 onChanged: (value) {
                   setState(() {});
                 },
@@ -268,10 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: passwordController,
                   obscureText: !showPassword,
                   cursorColor: isDark ? mint : navy,
-                  style: TextStyle(
-                    fontSize: 30,
-                    color: mainText,
-                  ),
+                  style: TextStyle(fontSize: 30, color: mainText),
                   onChanged: (value) {
                     setState(() {});
                   },
@@ -311,10 +273,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     Text(
                       'Show Password',
-                      style: TextStyle(
-                        fontSize: 27,
-                        color: secondaryText,
-                      ),
+                      style: TextStyle(fontSize: 27, color: secondaryText),
                     ),
                   ],
                 ),
@@ -336,10 +295,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           : const Color(0xFF64748B),
                       disabledForegroundColor: Colors.white,
                       padding: const EdgeInsets.all(5),
-                      side: BorderSide(
-                        color: isDark ? navy : mint,
-                        width: 3,
-                      ),
+                      side: BorderSide(color: isDark ? navy : mint, width: 3),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(13),
                       ),

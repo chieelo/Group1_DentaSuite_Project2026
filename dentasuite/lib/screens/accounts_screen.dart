@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentasuite/model/staff.dart';
@@ -110,9 +109,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       text: account?.username ?? '',
     );
     final passwordController = TextEditingController();
-    final emailController = TextEditingController(
-      text: account?.email ?? '',
-    );
+    final emailController = TextEditingController(text: account?.email ?? '');
     final contactController = TextEditingController(
       text: account?.contactNumber ?? '',
     );
@@ -132,9 +129,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               backgroundColor: Theme.of(context).cardColor,
               title: Text(
                 isEditing ? 'Edit Account' : 'Add Account',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
               ),
               content: SingleChildScrollView(
                 child: Form(
@@ -142,15 +137,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _dialogField(
-                        firstNameController,
-                        'First Name',
-                      ),
+                      _dialogField(firstNameController, 'First Name'),
                       const SizedBox(height: 12),
-                      _dialogField(
-                        lastNameController,
-                        'Last Name',
-                      ),
+                      _dialogField(lastNameController, 'Last Name'),
                       const SizedBox(height: 12),
                       _dialogField(
                         usernameController,
@@ -188,8 +177,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             return 'Email is required.';
                           }
 
-                          if (!value.contains('@') ||
-                              !value.contains('.')) {
+                          if (!value.contains('@') || !value.contains('.')) {
                             return 'Enter a valid email address.';
                           }
 
@@ -212,14 +200,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             border: OutlineInputBorder(),
                           ),
                           items: const [
-                            DropdownMenuItem(
-                              value: 0,
-                              child: Text('Admin'),
-                            ),
-                            DropdownMenuItem(
-                              value: 1,
-                              child: Text('Dentist'),
-                            ),
+                            DropdownMenuItem(value: 0, child: Text('Admin')),
+                            DropdownMenuItem(value: 1, child: Text('Dentist')),
                             DropdownMenuItem(
                               value: 2,
                               child: Text('Assistant'),
@@ -351,7 +333,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
       enabled: enabled,
       obscureText: obscureText,
       keyboardType: keyboardType,
-      validator: validator ??
+      validator:
+          validator ??
           (value) {
             if (value == null || value.trim().isEmpty) {
               return '$label is required.';
@@ -372,9 +355,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
         return AlertDialog(
           title: Text(
             'Delete Account',
-            style: GoogleFonts.poppins(
-              fontWeight: FontWeight.w700,
-            ),
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
           ),
           content: Text(
             'Are you sure you want to delete ${account.fullName}?',
@@ -410,10 +391,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      _showMessage(
-        e.toString().replaceFirst('Exception: ', ''),
-        isError: true,
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''), isError: true);
     }
   }
 
@@ -442,10 +420,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               const SizedBox(height: 5),
               Text(
                 'Manage DentaSuite user accounts and access roles.',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: mutedColor,
-                ),
+                style: GoogleFonts.poppins(fontSize: 12, color: mutedColor),
               ),
               const SizedBox(height: 20),
 
@@ -482,9 +457,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   icon: const Icon(Icons.person_add_alt_1),
                   label: Text(
                     'Add Account',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF0D203B),
@@ -511,10 +484,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   ),
                   Text(
                     '${staffList.length} accounts',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: mutedColor,
-                    ),
+                    style: GoogleFonts.poppins(fontSize: 12, color: mutedColor),
                   ),
                 ],
               ),
@@ -522,175 +492,165 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
               Expanded(
                 child: _isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(),
-                      )
+                    ? const Center(child: CircularProgressIndicator())
                     : _errorMessage != null
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.error_outline,
-                                  color: Colors.red,
-                                  size: 40,
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  _errorMessage!,
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.poppins(
-                                    color: mutedColor,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                ElevatedButton(
-                                  onPressed: () =>
-                                      _fetchStaff(searchController.text),
-                                  child: const Text('Try Again'),
-                                ),
-                              ],
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: Colors.red,
+                              size: 40,
                             ),
-                          )
-                        : staffList.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'No accounts found.',
-                                  style: GoogleFonts.poppins(
-                                    color: mutedColor,
-                                  ),
-                                ),
-                              )
-                            : ListView.separated(
-                                itemCount: staffList.length,
-                                separatorBuilder: (_, index) =>
-                                    const SizedBox(height: 12),
-                                itemBuilder: (context, index) {
-                                  final account = staffList[index];
+                            const SizedBox(height: 10),
+                            Text(
+                              _errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(
+                                color: mutedColor,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: () =>
+                                  _fetchStaff(searchController.text),
+                              child: const Text('Try Again'),
+                            ),
+                          ],
+                        ),
+                      )
+                    : staffList.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No accounts found.',
+                          style: GoogleFonts.poppins(color: mutedColor),
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: staffList.length,
+                        separatorBuilder: (_, index) =>
+                            const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final account = staffList[index];
 
-                                  final initials = account.fullName
-                                      .split(' ')
-                                      .where((part) => part.isNotEmpty)
-                                      .map((part) => part[0])
-                                      .take(2)
-                                      .join()
-                                      .toUpperCase();
+                          final initials = account.fullName
+                              .split(' ')
+                              .where((part) => part.isNotEmpty)
+                              .map((part) => part[0])
+                              .take(2)
+                              .join()
+                              .toUpperCase();
 
-                                  final statusColor = account.status
-                                      ? Colors.green
-                                      : Colors.red;
+                          final statusColor = account.status
+                              ? Colors.green
+                              : Colors.red;
 
-                                  return Card(
-                                    color: Theme.of(context).cardColor,
-                                    elevation: 1,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(14),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              CircleAvatar(
-                                                backgroundColor:
-                                                    const Color(0xFFC2FFE1),
-                                                child: Text(
-                                                  initials,
-                                                  style: GoogleFonts.poppins(
-                                                    color:
-                                                        const Color(0xFF0D203B),
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      account.fullName,
-                                                      style:
-                                                          GoogleFonts.poppins(
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color: textColor,
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      '@${account.username}',
-                                                      style:
-                                                          GoogleFonts.poppins(
-                                                        fontSize: 11,
-                                                        color: mutedColor,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                              PopupMenuButton<String>(
-                                                onSelected: (value) {
-                                                  if (value == 'edit') {
-                                                    showAccountDialog(
-                                                      account: account,
-                                                    );
-                                                  } else if (value == 'delete') {
-                                                    deleteAccount(account);
-                                                  }
-                                                },
-                                                itemBuilder: (_) => const [
-                                                  PopupMenuItem(
-                                                    value: 'edit',
-                                                    child: Text('Edit'),
-                                                  ),
-                                                  PopupMenuItem(
-                                                    value: 'delete',
-                                                    child: Text('Delete'),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
+                          return Card(
+                            color: Theme.of(context).cardColor,
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      CircleAvatar(
+                                        backgroundColor: const Color(
+                                          0xFFC2FFE1,
+                                        ),
+                                        child: Text(
+                                          initials,
+                                          style: GoogleFonts.poppins(
+                                            color: const Color(0xFF0D203B),
+                                            fontWeight: FontWeight.w700,
                                           ),
-                                          const SizedBox(height: 12),
-                                          Text(
-                                            account.email,
-                                            style: GoogleFonts.poppins(
-                                              fontSize: 12,
-                                              color: mutedColor,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              account.fullName,
+                                              style: GoogleFonts.poppins(
+                                                fontWeight: FontWeight.w700,
+                                                color: textColor,
+                                              ),
                                             ),
+                                            Text(
+                                              '@${account.username}',
+                                              style: GoogleFonts.poppins(
+                                                fontSize: 11,
+                                                color: mutedColor,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      PopupMenuButton<String>(
+                                        onSelected: (value) {
+                                          if (value == 'edit') {
+                                            showAccountDialog(account: account);
+                                          } else if (value == 'delete') {
+                                            deleteAccount(account);
+                                          }
+                                        },
+                                        itemBuilder: (_) => const [
+                                          PopupMenuItem(
+                                            value: 'edit',
+                                            child: Text('Edit'),
                                           ),
-                                          const SizedBox(height: 10),
-                                          Row(
-                                            children: [
-                                              _roleChip(account.role),
-                                              const Spacer(),
-                                              Icon(
-                                                Icons.circle,
-                                                size: 8,
-                                                color: statusColor,
-                                              ),
-                                              const SizedBox(width: 5),
-                                              Text(
-                                                account.accountStatus,
-                                                style: GoogleFonts.poppins(
-                                                  fontSize: 11,
-                                                  color: statusColor,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ],
+                                          PopupMenuItem(
+                                            value: 'delete',
+                                            child: Text('Delete'),
                                           ),
                                         ],
                                       ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    account.email,
+                                    style: GoogleFonts.poppins(
+                                      fontSize: 12,
+                                      color: mutedColor,
                                     ),
-                                  );
-                                },
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      _roleChip(account.role),
+                                      const Spacer(),
+                                      Icon(
+                                        Icons.circle,
+                                        size: 8,
+                                        color: statusColor,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        account.accountStatus,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          color: statusColor,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
+                            ),
+                          );
+                        },
+                      ),
               ),
             ],
           ),
@@ -701,10 +661,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   Widget _roleChip(String role) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 5,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: const Color(0xFFC2FFE1).withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(20),

@@ -5,14 +5,10 @@ import 'package:dentasuite/service/account_service.dart';
 class ChangePasswordScreen extends StatefulWidget {
   final AppUser user;
 
-  const ChangePasswordScreen({
-    super.key,
-    required this.user,
-  });
+  const ChangePasswordScreen({super.key, required this.user});
 
   @override
-  State<ChangePasswordScreen> createState() =>
-      _ChangePasswordScreenState();
+  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
 }
 
 class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
@@ -90,10 +86,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            color: navy,
-          ),
+          style: const TextStyle(fontWeight: FontWeight.w600, color: navy),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -129,10 +122,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       appBar: AppBar(
         title: const Text(
           'Change Password',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         foregroundColor: theme.colorScheme.onSurface,
         backgroundColor: theme.scaffoldBackgroundColor,
@@ -147,11 +137,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Center(
-                  child: Icon(
-                    Icons.lock_outline,
-                    size: 55,
-                    color: navy,
-                  ),
+                  child: Icon(Icons.lock_outline, size: 55, color: navy),
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -165,10 +151,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 const SizedBox(height: 8),
                 const Text(
                   'Enter your current password, then choose a new one.',
-                  style: TextStyle(
-                    color: Colors.black54,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: Colors.black54, fontSize: 14),
                 ),
                 const SizedBox(height: 30),
 

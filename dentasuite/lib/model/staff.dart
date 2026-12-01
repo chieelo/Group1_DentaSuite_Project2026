@@ -1,4 +1,3 @@
-
 class Staff {
   final String id;
   final String username;
@@ -32,18 +31,14 @@ class Staff {
       lastName: json['a_lastname']?.toString() ?? '',
       email: json['a_email']?.toString() ?? '',
       contactNumber: json['a_contactnumber']?.toString() ?? '',
-      userLevel: int.tryParse(
-            json['a_userlvl']?.toString() ?? '',
-          ) ??
-          0,
-      status: json['a_status'] == true ||
+      userLevel: int.tryParse(json['a_userlvl']?.toString() ?? '') ?? 0,
+      status:
+          json['a_status'] == true ||
           json['a_status']?.toString().toLowerCase() == 'true',
-      createdAt: json['createdAt']?.toString() ??
-          json['created_at']?.toString() ??
-          '',
-      updatedAt: json['updatedAt']?.toString() ??
-          json['updated_at']?.toString() ??
-          '',
+      createdAt:
+          json['createdAt']?.toString() ?? json['created_at']?.toString() ?? '',
+      updatedAt:
+          json['updatedAt']?.toString() ?? json['updated_at']?.toString() ?? '',
     );
   }
 

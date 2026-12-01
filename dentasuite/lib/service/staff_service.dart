@@ -1,13 +1,14 @@
 import 'dart:convert';
+
 import 'package:dentasuite/config/app_config.dart';
 import 'package:dentasuite/model/staff.dart';
 import 'package:http/http.dart' as http;
 
 class StaffService {
   Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  };
 
   Map<String, dynamic> _parseResponse(http.Response response) {
     dynamic decoded;
@@ -38,8 +39,7 @@ class StaffService {
       }
     }
 
-    if (response.statusCode < 200 ||
-        response.statusCode >= 300) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(
         decoded['message']?.toString() ??
             'Request failed. Status: ${response.statusCode}',
@@ -47,9 +47,7 @@ class StaffService {
     }
 
     if (decoded['success'] == false) {
-      throw Exception(
-        decoded['message']?.toString() ?? 'Request failed.',
-      );
+      throw Exception(decoded['message']?.toString() ?? 'Request failed.');
     }
 
     return decoded;
@@ -110,11 +108,11 @@ class StaffService {
   }
 
   Future<Staff> updateStaff({
-  required String id,
-  required String firstName,
-  required String lastName,
-  required String email,
-  required String contactNumber,
+    required String id,
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String contactNumber,
   }) async {
     final response = await http.put(
       Uri.parse(AppConfig.staffUrl),
@@ -139,37 +137,24 @@ class StaffService {
   }
 
   Future<String> deleteStaff(String id) async {
-    final uri = Uri.parse(AppConfig.staffUrl).replace(
-      queryParameters: {
-        'a_id': id,
-      },
-    );
+    final uri = Uri.parse(AppConfig.staffUrl)
+        .replace(queryParameters: {'a_id': id});
 
-    final response = await http.delete(
-      uri,
-      headers: _headers,
-    );
+    final response = await http.delete(uri, headers: _headers);
 
     final data = _parseResponse(response);
 
-    return data['message']?.toString() ??
-        'Staff account deleted successfully.';
+    return data['message']?.toString() ?? 'Staff account deleted successfully.';
   }
 
   Future<List<Staff>> searchStaff({
     required String id,
     required String query,
   }) async {
-    final uri = Uri.parse('${AppConfig.staffUrl}/$id').replace(
-      queryParameters: {
-        'q': query.trim(),
-      },
-    );
+    final uri = Uri.parse('${AppConfig.staffUrl}/$id')
+        .replace(queryParameters: {'q': query.trim()});
 
-    final response = await http.get(
-      uri,
-      headers: _headers,
-    );
+    final response = await http.get(uri, headers: _headers);
 
     final data = _parseResponse(response);
     final staffData = data['staff'];

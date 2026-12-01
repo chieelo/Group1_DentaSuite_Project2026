@@ -1,13 +1,14 @@
 import 'dart:convert';
+
 import 'package:dentasuite/config/app_config.dart';
 import 'package:dentasuite/model/user.dart';
 import 'package:http/http.dart' as http;
 
 class AccountService {
   Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  };
 
   Map<String, dynamic> _parseResponse(http.Response response) {
     dynamic decoded;
@@ -38,8 +39,7 @@ class AccountService {
       }
     }
 
-    if (response.statusCode < 200 ||
-        response.statusCode >= 300) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(
         decoded['message']?.toString() ??
             'Request failed. Status: ${response.statusCode}',
@@ -50,14 +50,10 @@ class AccountService {
   }
 
   Future<AppUser> getOwnAccount(String userId) async {
-    final uri = Uri.parse(AppConfig.updateAccountUrl).replace(
-      queryParameters: {'a_id': userId},
-    );
+    final uri = Uri.parse(AppConfig.updateAccountUrl)
+        .replace(queryParameters: {'a_id': userId});
 
-    final response = await http.get(
-      uri,
-      headers: _headers,
-    );
+    final response = await http.get(uri, headers: _headers);
 
     final data = _parseResponse(response);
     final userData = data['user'] ?? data['data'];
@@ -68,8 +64,7 @@ class AccountService {
 
     return AppUser.fromJson(userData);
   }
-
-  // PATCH: Update the logged-in user's account details.
+  
   Future<AppUser> updateOwnAccount({
     required String userId,
     required String firstName,
@@ -117,12 +112,9 @@ class AccountService {
     final data = _parseResponse(response);
 
     if (data['success'] == false) {
-      throw Exception(
-        data['message']?.toString() ?? 'Password change failed.',
-      );
+      throw Exception(data['message']?.toString() ?? 'Password change failed.');
     }
 
-    return data['message']?.toString() ??
-        'Password updated successfully.';
+    return data['message']?.toString() ?? 'Password updated successfully.';
   }
 }

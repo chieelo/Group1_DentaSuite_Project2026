@@ -5,18 +5,14 @@ import 'package:dentasuite/service/account_service.dart';
 class PersonalInformationScreen extends StatefulWidget {
   final AppUser user;
 
-  const PersonalInformationScreen({
-    super.key,
-    required this.user,
-  });
+  const PersonalInformationScreen({super.key, required this.user});
 
   @override
   State<PersonalInformationScreen> createState() =>
       _PersonalInformationScreenState();
 }
 
-class _PersonalInformationScreenState
-    extends State<PersonalInformationScreen> {
+class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
   static const Color mint = Color(0xFFC2FFE1);
   static const Color navy = Color(0xFF0D203B);
 
@@ -36,25 +32,18 @@ class _PersonalInformationScreenState
   void initState() {
     super.initState();
 
-    _usernameController =
-        TextEditingController(text: widget.user.username);
-    _firstNameController =
-        TextEditingController(text: widget.user.firstName);
-    _lastNameController =
-        TextEditingController(text: widget.user.lastName);
-    _emailController =
-        TextEditingController(text: widget.user.email);
-    _contactController =
-        TextEditingController(text: widget.user.contactNumber);
+    _usernameController = TextEditingController(text: widget.user.username);
+    _firstNameController = TextEditingController(text: widget.user.firstName);
+    _lastNameController = TextEditingController(text: widget.user.lastName);
+    _emailController = TextEditingController(text: widget.user.email);
+    _contactController = TextEditingController(text: widget.user.contactNumber);
 
     _loadAccount();
   }
 
   Future<void> _loadAccount() async {
     try {
-      final account = await _accountService.getOwnAccount(
-        widget.user.id,
-      );
+      final account = await _accountService.getOwnAccount(widget.user.id);
 
       if (!mounted) return;
 
@@ -114,9 +103,7 @@ class _PersonalInformationScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
           backgroundColor: Colors.red,
         ),
       );
@@ -148,19 +135,14 @@ class _PersonalInformationScreenState
       appBar: AppBar(
         title: const Text(
           'Personal Information',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         foregroundColor: theme.colorScheme.onSurface,
         backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : Form(
               key: _formKey,
               child: ListView(
@@ -169,8 +151,7 @@ class _PersonalInformationScreenState
                   Center(
                     child: CircleAvatar(
                       radius: 40,
-                      backgroundColor:
-                          isDark ? const Color(0xFF29435C) : mint,
+                      backgroundColor: isDark ? const Color(0xFF29435C) : mint,
                       child: Icon(
                         Icons.person,
                         size: 45,
@@ -220,9 +201,8 @@ class _PersonalInformationScreenState
                         return 'Email address is required.';
                       }
 
-                      if (!RegExp(
-                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                      ).hasMatch(value.trim())) {
+                      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                          .hasMatch(value.trim())) {
                         return 'Enter a valid email address.';
                       }
 
@@ -248,9 +228,7 @@ class _PersonalInformationScreenState
                       style: ElevatedButton.styleFrom(
                         backgroundColor: navy,
                         foregroundColor: mint,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 15,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -316,40 +294,26 @@ class _PersonalInformationScreenState
         readOnly: readOnly,
         keyboardType: keyboardType,
         validator: validator,
-        style: TextStyle(
-          fontSize: 13,
-          color: theme.colorScheme.onSurface,
-        ),
+        style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurface),
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(
             fontSize: 12,
             color: theme.colorScheme.onSurfaceVariant,
           ),
-          prefixIcon: Icon(
-            icon,
-            color: isDark ? mint : navy,
-            size: 20,
-          ),
+          prefixIcon: Icon(icon, color: isDark ? mint : navy, size: 20),
           filled: true,
           fillColor: readOnly
               ? theme.disabledColor.withValues(alpha: 0.08)
               : theme.cardColor,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(
-              color: theme.dividerColor,
-            ),
+            borderSide: BorderSide(color: theme.dividerColor),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(
-              color: navy,
-              width: 1.5,
-            ),
+            borderSide: const BorderSide(color: navy, width: 1.5),
           ),
         ),
       ),

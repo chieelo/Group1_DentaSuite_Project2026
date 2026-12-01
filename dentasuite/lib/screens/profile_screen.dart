@@ -3,7 +3,6 @@ import 'package:dentasuite/screens/personal_information_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:dentasuite/model/user.dart';
 
-
 class ProfileScreen extends StatefulWidget {
   final bool isDarkMode;
   final ValueChanged<bool> onThemeChanged;
@@ -36,9 +35,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final updatedUser = await Navigator.push<AppUser>(
       context,
       MaterialPageRoute(
-        builder: (context) => PersonalInformationScreen(
-          user: _currentUser,
-        ),
+        builder: (context) => PersonalInformationScreen(user: _currentUser),
       ),
     );
 
@@ -53,9 +50,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ChangePasswordScreen(
-          user: _currentUser,
-        ),
+        builder: (context) => ChangePasswordScreen(user: _currentUser),
       ),
     );
   }
@@ -120,10 +115,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         Center(
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 15,
-              vertical: 6,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
             decoration: BoxDecoration(
               color: ProfileScreen.mint,
               borderRadius: BorderRadius.circular(20),
@@ -199,12 +191,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             activeThumbColor: ProfileScreen.navy,
             activeTrackColor: ProfileScreen.mint,
             secondary: Icon(
-              isDark
-                  ? Icons.dark_mode_rounded
-                  : Icons.light_mode_rounded,
-              color: isDark
-                  ? ProfileScreen.mint
-                  : ProfileScreen.navy,
+              isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+              color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
             ),
             title: Text(
               'Dark Mode',
@@ -230,19 +218,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         OutlinedButton.icon(
           onPressed: () {
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              '/',
-              (route) => false,
-            );
+            Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
           },
           icon: const Icon(Icons.logout, color: Colors.red),
           label: const Text(
             'Log Out',
-            style: TextStyle(
-              color: Colors.red,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
           ),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: Colors.redAccent),
@@ -289,16 +270,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: ListTile(
           leading: Icon(
             icon,
-            color: isDark
-                ? ProfileScreen.mint
-                : ProfileScreen.navy,
+            color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
           ),
           title: Text(
             title,
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.colorScheme.onSurface,
-            ),
+            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface),
           ),
           trailing: Icon(
             Icons.chevron_right,
