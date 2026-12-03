@@ -2,6 +2,7 @@ import 'package:dentasuite/screens/patient/edit_patient_screen.dart';
 import 'package:dentasuite/screens/tooth_chart_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:dentasuite/screens/patient/treatment_history_tab.dart';
 
 class PatientDetailsScreen extends StatefulWidget {
   final Map<String, String> patient;
@@ -399,44 +400,16 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
     return ToothChartScreen(patientId: patientId, userLevel: widget.userLevel);
   }
 
-  Widget _treatmentHistory(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+Widget _treatmentHistory(BuildContext context) {
+  final pId = (patient['p_id'] ?? '').trim();
+  final id = (patient['id'] ?? '').trim();
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.medical_services_outlined,
-              size: 55,
-              color: colors.onSurfaceVariant.withValues(alpha: 0.5),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'No treatments recorded yet',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: colors.onSurface,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              'Treatment records will appear here once they are available.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 11,
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  final patientId = pId.isNotEmpty ? pId : id;
+
+  return TreatmentHistoryTab(
+    patientId: patientId,
+  );
+}
 
   @override
   Widget build(BuildContext context) {

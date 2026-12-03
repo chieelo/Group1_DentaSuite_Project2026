@@ -28,4 +28,6 @@ class AppConfig {
   static const String staffUrl = '$baseUrl/staff';
 
   static String staffByIdUrl(String id) => '$staffUrl/$id';
+
+  
 }

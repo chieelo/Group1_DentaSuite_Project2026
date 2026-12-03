@@ -4,14 +4,12 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'patient_details_screen.dart';
 
-// MERGED: AppUser import from your groupmate's version (needed for `user`).
 import 'package:dentasuite/model/user.dart';
 import 'package:dentasuite/service/patient_service.dart';
 import 'package:dentasuite/widgets/shared_widgets.dart';
 
 class PatientsScreen extends StatefulWidget {
-  // MERGED: from your groupmate's version. The logged-in user, so we can
-  // pass their level to Patient Details.
+
   final AppUser user;
 
   const PatientsScreen({super.key, required this.user});
