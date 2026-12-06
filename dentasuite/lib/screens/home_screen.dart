@@ -4,9 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../model/user.dart';
 import '../widgets/shared_widgets.dart';
-import 'dashboard_screen.dart';
-import 'package:dentasuite/screens/patient/patients_screen.dart';
 
+import 'dashboard_screen.dart';
+import 'patient/patients_screen.dart';
+import 'appointments/appointment_screen.dart';
 import 'treatments_screen.dart';
 import 'certificates_screen.dart';
 import 'accounts_screen.dart';
@@ -25,7 +26,8 @@ class DentaSuiteHomeScreen extends StatefulWidget {
   });
 
   @override
-  State<DentaSuiteHomeScreen> createState() => _DentaSuiteHomeScreenState();
+  State<DentaSuiteHomeScreen> createState() =>
+      _DentaSuiteHomeScreenState();
 }
 
 class NavItem {
@@ -42,33 +44,48 @@ class NavItem {
   });
 }
 
-class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
+class _DentaSuiteHomeScreenState
+    extends State<DentaSuiteHomeScreen> {
+
   int selectedIndex = 0;
 
   List<NavItem> get navigationItems {
     final user = widget.user;
 
     return [
+      // HOME
       NavItem(
         label: 'Home',
         icon: Icons.dashboard_outlined,
         selectedIcon: Icons.dashboard_rounded,
         page: DashboardScreen(user: user),
       ),
+
+      // PATIENTS
       NavItem(
         label: 'Patients',
         icon: Icons.people_alt_outlined,
         selectedIcon: Icons.people_alt_rounded,
-        // MERGED: from your groupmate's version. Passes the logged-in user
-        // so the Patients screen can send their level to Patient Details.
         page: PatientsScreen(user: user),
       ),
+
+      // APPOINTMENTS
+      NavItem(
+        label: 'Appointments',
+        icon: Icons.calendar_month_outlined,
+        selectedIcon: Icons.calendar_month_rounded,
+        page: AppointmentScreen(user: user),
+      ),
+
+      // TREATMENTS
       NavItem(
         label: 'Treatments',
         icon: Icons.medical_services_outlined,
         selectedIcon: Icons.medical_services_rounded,
         page: const TreatmentsScreen(),
       ),
+
+      // CERTIFICATES - DENTIST ONLY
       if (user.isDentist)
         NavItem(
           label: 'Certificates',
@@ -76,6 +93,8 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
           selectedIcon: Icons.description_rounded,
           page: const CertificatesScreen(),
         ),
+
+      // ACCOUNTS - ADMIN ONLY
       if (user.isAdmin)
         NavItem(
           label: 'Accounts',
@@ -83,6 +102,8 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
           selectedIcon: Icons.manage_accounts_rounded,
           page: const AccountsScreen(),
         ),
+
+      // PROFILE
       NavItem(
         label: 'Profile',
         icon: Icons.person_outline_rounded,
@@ -101,15 +122,21 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
     final p = context.pal;
     final items = navigationItems;
 
+    // Protect against an invalid index if navigation items change.
+    final safeIndex = selectedIndex.clamp(0, items.length - 1);
+
     return Scaffold(
       backgroundColor: p.bg,
+
       appBar: AppBar(
         backgroundColor: p.surface,
         elevation: 0,
+
         title: Row(
           children: [
             const AppLogo(width: 30, height: 30),
             const SizedBox(width: 10),
+
             Text(
               'DentaSuite',
               style: GoogleFonts.poppins(
@@ -120,6 +147,7 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
             ),
           ],
         ),
+
         actions: [
           IconButton(
             onPressed: () {},
@@ -134,6 +162,7 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
           ),
           const SizedBox(width: 8),
         ],
+
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(height: 1, color: p.border),
@@ -141,21 +170,26 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
       ),
 
       body: IndexedStack(
-        index: selectedIndex,
+        index: safeIndex,
         children: items.map((item) => item.page).toList(),
       ),
 
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: p.border)),
+          border: Border(
+            top: BorderSide(color: p.border),
+          ),
         ),
+
         child: NavigationBar(
-          selectedIndex: selectedIndex,
+          selectedIndex: safeIndex,
+
           onDestinationSelected: (index) {
             setState(() {
               selectedIndex = index;
             });
           },
+
           destinations: items.map((item) {
             return NavigationDestination(
               icon: Icon(item.icon),
