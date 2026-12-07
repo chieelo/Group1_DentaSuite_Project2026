@@ -1,6 +1,9 @@
 
 import 'package:dentasuite/model/appointment.dart';
+import 'package:dentasuite/model/staff.dart';
+import 'package:dentasuite/service/staff_service.dart';
 import 'package:dentasuite/widgets/shared_widgets.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -25,10 +28,18 @@ class AppointmentForm extends StatefulWidget {
 class _AppointmentFormState extends State<AppointmentForm> {
   final _formKey = GlobalKey<FormState>();
 
+  final StaffService _staffService = StaffService();
+
   late final TextEditingController firstNameController;
   late final TextEditingController lastNameController;
   late final TextEditingController emailController;
-  late final TextEditingController dentistController;
+
+  List<Staff> dentists = [];
+
+  Staff? selectedDentist;
+
+  bool isLoadingDentists = true;
+  bool isSaving = false;
 
   final List<String> procedures = [
     'Dental Cleaning',
@@ -41,10 +52,10 @@ class _AppointmentFormState extends State<AppointmentForm> {
   ];
 
   late DateTime selectedDate;
-  TimeOfDay? selectedTime;
-  String? selectedProcedure;
 
-  bool isSaving = false;
+  TimeOfDay? selectedTime;
+
+  String? selectedProcedure;
 
   @override
   void initState() {
@@ -64,10 +75,6 @@ class _AppointmentFormState extends State<AppointmentForm> {
       text: appointment?.email ?? '',
     );
 
-    dentistController = TextEditingController(
-      text: appointment?.dentistId ?? '',
-    );
-
     selectedDate = DateUtils.dateOnly(
       appointment?.appointmentDate ??
           widget.initialDate ??
@@ -81,6 +88,8 @@ class _AppointmentFormState extends State<AppointmentForm> {
         appointment.appointmentTime,
       );
     }
+
+    loadDentists();
   }
 
   @override
@@ -88,11 +97,62 @@ class _AppointmentFormState extends State<AppointmentForm> {
     firstNameController.dispose();
     lastNameController.dispose();
     emailController.dispose();
-    dentistController.dispose();
+
     super.dispose();
   }
 
-  // Convert different API time formats into TimeOfDay.
+  // =========================================================
+  // LOAD DENTISTS
+  // =========================================================
+
+  Future<void> loadDentists() async {
+    try {
+      final staffList = await _staffService.getStaffList();
+
+      if (!mounted) return;
+
+      final activeDentists = staffList
+          .where(
+            (staff) =>
+                staff.userLevel == 1 && staff.status,
+          )
+          .toList();
+
+      setState(() {
+        dentists = activeDentists;
+
+        // Restore previously assigned dentist when editing.
+        if (widget.appointment != null) {
+          for (final dentist in dentists) {
+            if (dentist.id == widget.appointment!.dentistId) {
+              selectedDentist = dentist;
+              break;
+            }
+          }
+        }
+
+        isLoadingDentists = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingDentists = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to load dentists: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  // =========================================================
+  // TIME FORMATTING
+  // =========================================================
+
   TimeOfDay? parseAppointmentTime(String time) {
     final formats = [
       DateFormat('HH:mm:ss'),
@@ -115,7 +175,6 @@ class _AppointmentFormState extends State<AppointmentForm> {
     return null;
   }
 
-  // Convert time into a consistent HH:mm format.
   String normalizeTime(String time) {
     final formats = [
       DateFormat('HH:mm:ss'),
@@ -144,7 +203,10 @@ class _AppointmentFormState extends State<AppointmentForm> {
     return '$hour:$minute';
   }
 
-  // Check whether the selected dentist already has an appointment.
+  // =========================================================
+  // APPOINTMENT SCHEDULE VALIDATION
+  // =========================================================
+
   bool isSlotTaken({
     required DateTime date,
     required String time,
@@ -155,13 +217,13 @@ class _AppointmentFormState extends State<AppointmentForm> {
     }
 
     return widget.appointments.any((appointment) {
-      // Do not compare an appointment against itself while editing.
+      // Ignore the current appointment when editing.
       if (widget.appointment != null &&
           appointment.aId == widget.appointment!.aId) {
         return false;
       }
 
-      // Only active appointments occupy a schedule slot.
+      // Only active appointments occupy a schedule.
       if (appointment.status.toLowerCase() != 'active') {
         return false;
       }
@@ -173,7 +235,7 @@ class _AppointmentFormState extends State<AppointmentForm> {
 
       final sameTime =
           normalizeTime(appointment.appointmentTime) ==
-          normalizeTime(time);
+              normalizeTime(time);
 
       final sameDentist =
           appointment.dentistId.trim() == dentistId.trim();
@@ -182,20 +244,32 @@ class _AppointmentFormState extends State<AppointmentForm> {
     });
   }
 
+  bool isDentistUnavailable(Staff dentist) {
+    if (selectedTime == null) return false;
+
+    return isSlotTaken(
+      date: selectedDate,
+      time: getSelectedTimeString(),
+      dentistId: dentist.id,
+    );
+  }
+
   bool get hasScheduleConflict {
-    if (selectedTime == null ||
-        dentistController.text.trim().isEmpty) {
+    if (selectedTime == null || selectedDentist == null) {
       return false;
     }
 
     return isSlotTaken(
       date: selectedDate,
       time: getSelectedTimeString(),
-      dentistId: dentistController.text.trim(),
+      dentistId: selectedDentist!.id,
     );
   }
 
-  // Select appointment date.
+  // =========================================================
+  // DATE PICKER
+  // =========================================================
+
   Future<void> chooseDate() async {
     final date = await showDatePicker(
       context: context,
@@ -214,23 +288,18 @@ class _AppointmentFormState extends State<AppointmentForm> {
       selectedDate = DateUtils.dateOnly(date);
     });
 
+    // Refresh dentist availability automatically.
     if (hasScheduleConflict) {
       setState(() {
-        selectedTime = null;
+        selectedDentist = null;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'The selected dentist is already booked at that time on this date. Please select another time.',
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
     }
   }
 
-  // Select appointment time.
+  // =========================================================
+  // TIME PICKER
+  // =========================================================
+
   Future<void> chooseTime() async {
     final time = await showTimePicker(
       context: context,
@@ -239,38 +308,41 @@ class _AppointmentFormState extends State<AppointmentForm> {
 
     if (time == null || !mounted) return;
 
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-    final timeString = '$hour:$minute';
-
-    final dentistId = dentistController.text.trim();
-
-    if (dentistId.isNotEmpty &&
-        isSlotTaken(
-          date: selectedDate,
-          time: timeString,
-          dentistId: dentistId,
-        )) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'This dentist already has an appointment at the selected time.',
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
-
-      return;
-    }
-
     setState(() {
       selectedTime = time;
+
+      // Keep the selected dentist only if still available.
+      if (selectedDentist != null &&
+          isDentistUnavailable(selectedDentist!)) {
+        selectedDentist = null;
+      }
     });
 
     _formKey.currentState?.validate();
   }
 
-  // Validate and submit appointment.
+  // =========================================================
+  // DENTIST SELECTION
+  // =========================================================
+
+  void selectDentist(Staff? dentist) {
+    if (dentist == null) return;
+
+    if (isDentistUnavailable(dentist)) {
+      return;
+    }
+
+    setState(() {
+      selectedDentist = dentist;
+    });
+
+    _formKey.currentState?.validate();
+  }
+
+  // =========================================================
+  // SUBMIT APPOINTMENT
+  // =========================================================
+
   Future<void> submit() async {
     FocusScope.of(context).unfocus();
 
@@ -296,15 +368,30 @@ class _AppointmentFormState extends State<AppointmentForm> {
       return;
     }
 
+    if (selectedDentist == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a dentist.'),
+        ),
+      );
+      return;
+    }
+
+    // Final schedule conflict safeguard.
     if (hasScheduleConflict) {
+      setState(() {
+        selectedDentist = null;
+      });
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'This dentist already has an appointment at the selected date and time.',
+            'This dentist is already booked. Please select another dentist.',
           ),
           backgroundColor: Colors.red,
         ),
       );
+
       return;
     }
 
@@ -318,12 +405,16 @@ class _AppointmentFormState extends State<AppointmentForm> {
         'last_name': lastNameController.text.trim(),
         'email': emailController.text.trim(),
         'procedure_name': selectedProcedure!,
+
         'appointment_date':
             DateFormat('yyyy-MM-dd').format(selectedDate),
+
         'appointment_time':
             '${selectedTime!.hour.toString().padLeft(2, '0')}:'
             '${selectedTime!.minute.toString().padLeft(2, '0')}:00',
-        'dentist_id': dentistController.text.trim(),
+
+        // Dentist ID from selected Staff object.
+        'dentist_id': selectedDentist!.id,
       };
 
       await widget.onSubmit(data);
@@ -349,7 +440,10 @@ class _AppointmentFormState extends State<AppointmentForm> {
     }
   }
 
-  // Reusable text field.
+  // =========================================================
+  // REUSABLE TEXT FIELD
+  // =========================================================
+
   Widget buildField({
     required String label,
     required TextEditingController controller,
@@ -371,12 +465,15 @@ class _AppointmentFormState extends State<AppointmentForm> {
             weight: FontWeight.w600,
           ),
         ),
+
         const SizedBox(height: 7),
+
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
           textCapitalization: textCapitalization,
           style: ts(context, 13),
+
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: ts(context, 12, sub: true),
@@ -392,9 +489,11 @@ class _AppointmentFormState extends State<AppointmentForm> {
             ),
             errorMaxLines: 2,
           ),
+
           onChanged: (_) {
             setState(() {});
           },
+
           validator: (value) {
             final text = value?.trim() ?? '';
 
@@ -421,54 +520,17 @@ class _AppointmentFormState extends State<AppointmentForm> {
               }
             }
 
-            if (label == 'Dentist ID') {
-              if (!RegExp(r'^\d+$').hasMatch(text)) {
-                return 'Dentist ID must contain numbers only.';
-              }
-
-              if (selectedTime == null) {
-                return 'Select an appointment time first.';
-              }
-
-              if (hasScheduleConflict) {
-                return 'This dentist is already booked at this time.';
-              }
-            }
-
             return null;
           },
         ),
-
-        // Show a live availability warning.
-        if (label == 'Dentist ID' && hasScheduleConflict)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: 14,
-                  color: Colors.red,
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    'Dentist unavailable for the selected date and time.',
-                    style: ts(
-                      context,
-                      11,
-                      color: Colors.red,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }
 
-  // Reusable date and time selector.
+  // =========================================================
+  // DATE AND TIME SELECTOR
+  // =========================================================
+
   Widget buildSelector({
     required String label,
     required String value,
@@ -487,16 +549,21 @@ class _AppointmentFormState extends State<AppointmentForm> {
             weight: FontWeight.w600,
           ),
         ),
+
         const SizedBox(height: 7),
+
         InkWell(
           onTap: isSaving ? null : onTap,
           borderRadius: BorderRadius.circular(12),
+
           child: Container(
             padding: const EdgeInsets.all(14),
+
             decoration: BoxDecoration(
               color: p.surfaceAlt,
               borderRadius: BorderRadius.circular(12),
             ),
+
             child: Row(
               children: [
                 Expanded(
@@ -505,6 +572,7 @@ class _AppointmentFormState extends State<AppointmentForm> {
                     style: ts(context, 12),
                   ),
                 ),
+
                 Icon(
                   Icons.keyboard_arrow_down,
                   color: p.textSub,
@@ -517,6 +585,152 @@ class _AppointmentFormState extends State<AppointmentForm> {
     );
   }
 
+  // =========================================================
+  // DENTIST DROPDOWN
+  // =========================================================
+
+  Widget buildDentistDropdown() {
+    final p = context.pal;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Dentist',
+          style: ts(
+            context,
+            12,
+            weight: FontWeight.w600,
+          ),
+        ),
+
+        const SizedBox(height: 7),
+
+        DropdownButtonFormField<Staff>(
+          value: selectedDentist,
+          isExpanded: true,
+
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: p.surfaceAlt,
+
+            prefixIcon: const Icon(
+              Icons.medical_services_outlined,
+            ),
+
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+          ),
+
+          hint: Text(
+            isLoadingDentists
+                ? 'Loading dentists...'
+                : dentists.isEmpty
+                    ? 'No available dentists'
+                    : selectedTime == null
+                        ? 'Select a time first'
+                        : 'Select a dentist',
+          ),
+
+          // Disable dentists with an existing appointment.
+          items: dentists.map((dentist) {
+            final isUnavailable =
+                isDentistUnavailable(dentist);
+
+            // Preserve the currently assigned dentist
+            // when editing the existing appointment.
+            final isCurrentDentist =
+                widget.appointment != null &&
+                dentist.id == widget.appointment!.dentistId;
+
+            return DropdownMenuItem<Staff>(
+              value: dentist,
+
+              enabled: !isUnavailable || isCurrentDentist,
+
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      dentist.fullName,
+                      overflow: TextOverflow.ellipsis,
+
+                      style: ts(
+                        context,
+                        12,
+                        color: isUnavailable && !isCurrentDentist
+                            ? Colors.grey
+                            : null,
+                      ),
+                    ),
+                  ),
+
+                  if (isUnavailable && !isCurrentDentist)
+                    Text(
+                      'Unavailable',
+                      style: ts(
+                        context,
+                        10,
+                        color: Colors.red,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+
+                  if (isCurrentDentist)
+                    Text(
+                      'Current',
+                      style: ts(
+                        context,
+                        10,
+                        color: p.accent,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }).toList(),
+
+          onChanged: isSaving || isLoadingDentists
+              ? null
+              : selectDentist,
+
+          validator: (value) {
+            if (value == null) {
+              return 'Please select a dentist.';
+            }
+
+            return null;
+          },
+        ),
+
+        if (selectedTime == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'Select an appointment time to check dentist availability.',
+              style: ts(
+                context,
+                11,
+                color: p.textSub,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  // =========================================================
+  // MAIN UI
+  // =========================================================
+
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
@@ -525,33 +739,41 @@ class _AppointmentFormState extends State<AppointmentForm> {
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
+
       child: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(20),
+
           child: Form(
             key: _formKey,
+
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+
                 // HEADER
+
                 Row(
-                  mainAxisAlignment:
-                      MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+
                   children: [
                     Text(
                       widget.appointment == null
                           ? 'New Appointment'
                           : 'Edit Appointment',
+
                       style: ts(
                         context,
                         19,
                         weight: FontWeight.w700,
                       ),
                     ),
+
                     IconButton(
                       onPressed: isSaving
                           ? null
                           : () => Navigator.pop(context),
+
                       icon: Icon(
                         Icons.close,
                         color: p.textSub,
@@ -563,7 +785,9 @@ class _AppointmentFormState extends State<AppointmentForm> {
                 const SizedBox(height: 18),
 
                 // PATIENT INFORMATION
+
                 sectionTitle('Patient Information'),
+
                 const SizedBox(height: 12),
 
                 buildField(
@@ -594,7 +818,9 @@ class _AppointmentFormState extends State<AppointmentForm> {
                 const SizedBox(height: 22),
 
                 // APPOINTMENT DETAILS
+
                 sectionTitle('Appointment Details'),
+
                 const SizedBox(height: 12),
 
                 Text(
@@ -611,25 +837,31 @@ class _AppointmentFormState extends State<AppointmentForm> {
                 DropdownButtonFormField<String>(
                   value: selectedProcedure,
                   isExpanded: true,
+
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: p.surfaceAlt,
+
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 12,
                     ),
+
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide.none,
                     ),
                   ),
+
                   hint: const Text('Select procedure'),
+
                   items: procedures.map((procedure) {
                     return DropdownMenuItem<String>(
                       value: procedure,
                       child: Text(procedure),
                     );
                   }).toList(),
+
                   onChanged: isSaving
                       ? null
                       : (value) {
@@ -637,6 +869,7 @@ class _AppointmentFormState extends State<AppointmentForm> {
                             selectedProcedure = value;
                           });
                         },
+
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please select a procedure.';
@@ -648,66 +881,77 @@ class _AppointmentFormState extends State<AppointmentForm> {
 
                 const SizedBox(height: 12),
 
-                // DATE
+                // APPOINTMENT DATE
+
                 buildSelector(
                   label: 'Appointment Date',
+
                   value: DateFormat(
                     'MMMM dd, yyyy',
                   ).format(selectedDate),
+
                   onTap: chooseDate,
                 ),
 
                 const SizedBox(height: 12),
 
-                // TIME
+                // APPOINTMENT TIME
+
                 buildSelector(
                   label: 'Appointment Time',
+
                   value: selectedTime == null
                       ? 'Select time'
                       : selectedTime!.format(context),
+
                   onTap: chooseTime,
                 ),
 
                 const SizedBox(height: 12),
 
                 // DENTIST
-                buildField(
-                  label: 'Dentist ID',
-                  controller: dentistController,
-                  hint: 'Enter dentist ID',
-                  keyboardType: TextInputType.number,
-                ),
+
+                buildDentistDropdown(),
 
                 const SizedBox(height: 24),
 
                 // SUBMIT BUTTON
+
                 SizedBox(
                   width: double.infinity,
                   height: 50,
+
                   child: ElevatedButton(
                     onPressed: isSaving ? null : submit,
+
                     style: ElevatedButton.styleFrom(
                       backgroundColor: p.accent,
                       foregroundColor: p.onAccent,
+
                       disabledBackgroundColor:
                           p.accent.withOpacity(0.5),
+
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
+
                     child: isSaving
                         ? const SizedBox(
                             height: 22,
                             width: 22,
+
                             child: CircularProgressIndicator(
                               color: Colors.white,
                               strokeWidth: 2,
                             ),
                           )
+
                         : Text(
                             widget.appointment == null
                                 ? 'Save Appointment'
                                 : 'Update Appointment',
+
                             style: ts(
                               context,
                               13,

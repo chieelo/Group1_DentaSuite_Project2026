@@ -1,8 +1,12 @@
+
 import 'package:dentasuite/model/appointment.dart';
+import 'package:dentasuite/model/staff.dart';
+import 'package:dentasuite/service/staff_service.dart';
+
 import 'package:flutter/material.dart';
 import '../../../widgets/shared_widgets.dart';
 
-class AppointmentCard extends StatelessWidget {
+class AppointmentCard extends StatefulWidget {
   final Appointment appointment;
 
   final bool canManage;
@@ -18,13 +22,52 @@ class AppointmentCard extends StatelessWidget {
   });
 
   @override
+  State<AppointmentCard> createState() => _AppointmentCardState();
+}
+
+class _AppointmentCardState extends State<AppointmentCard> {
+  final StaffService _staffService = StaffService();
+
+  late Future<List<Staff>> dentistsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    dentistsFuture = loadDentists();
+  }
+
+  // Retrieve dentist accounts.
+  Future<List<Staff>> loadDentists() async {
+    final staffList = await _staffService.getStaffList();
+
+    return staffList
+        .where((staff) => staff.userLevel == 1)
+        .toList();
+  }
+
+  // Find dentist using the account ID.
+  String getDentistName(List<Staff> dentists) {
+    try {
+      final dentist = dentists.firstWhere(
+        (staff) => staff.id == widget.appointment.dentistId,
+      );
+
+      return dentist.fullName;
+    } catch (_) {
+      return 'Dentist ID: ${widget.appointment.dentistId}';
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    final appointment = widget.appointment;
 
     return appCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // APPOINTMENT DETAILS
           Row(
             children: [
               iconBubble(
@@ -49,21 +92,25 @@ class AppointmentCard extends StatelessWidget {
 
                     Text(
                       appointment.procedureName,
-                      style: ts(context, 11, sub: true),
+                      style: ts(
+                        context,
+                        11,
+                        sub: true,
+                      ),
                     ),
                   ],
                 ),
               ),
 
-              if (canManage)
+              if (widget.canManage)
                 PopupMenuButton<String>(
                   onSelected: (value) {
                     if (value == 'edit') {
-                      onEdit?.call();
+                      widget.onEdit?.call();
                     }
 
                     if (value == 'delete') {
-                      onDelete?.call();
+                      widget.onDelete?.call();
                     }
                   },
 
@@ -72,7 +119,10 @@ class AppointmentCard extends StatelessWidget {
                       value: 'edit',
                       child: Row(
                         children: [
-                          Icon(Icons.edit_outlined, size: 18),
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 18,
+                          ),
                           SizedBox(width: 10),
                           Text('Edit Appointment'),
                         ],
@@ -103,6 +153,7 @@ class AppointmentCard extends StatelessWidget {
             height: 24,
           ),
 
+          // PATIENT INFORMATION
           Row(
             children: [
               gradientAvatar(
@@ -127,7 +178,11 @@ class AppointmentCard extends StatelessWidget {
 
                     Text(
                       appointment.email,
-                      style: ts(context, 11, sub: true),
+                      style: ts(
+                        context,
+                        11,
+                        sub: true,
+                      ),
                     ),
                   ],
                 ),
@@ -135,21 +190,49 @@ class AppointmentCard extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
+          // DENTIST INFORMATION
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
                 Icons.medical_services_outlined,
-                size: 15,
+                size: 16,
                 color: p.textSub,
               ),
 
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
 
-              Text(
-                'Dentist ID: ${appointment.dentistId}',
-                style: ts(context, 11, sub: true),
+              Expanded(
+                child: FutureBuilder<List<Staff>>(
+                  future: dentistsFuture,
+
+                  builder: (context, snapshot) {
+                    String dentistName;
+
+                    if (snapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      dentistName = 'Loading dentist...';
+                    } else if (snapshot.hasError) {
+                      dentistName =
+                          'Dentist ID: ${appointment.dentistId}';
+                    } else {
+                      dentistName = getDentistName(
+                        snapshot.data ?? [],
+                      );
+                    }
+
+                    return Text(
+                      'Dentist: $dentistName',
+                      style: ts(
+                        context,
+                        11,
+                        sub: true,
+                      ),
+                    );
+                  },
+                ),
               ),
             ],
           ),
