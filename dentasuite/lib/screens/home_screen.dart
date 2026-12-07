@@ -26,8 +26,7 @@ class DentaSuiteHomeScreen extends StatefulWidget {
   });
 
   @override
-  State<DentaSuiteHomeScreen> createState() =>
-      _DentaSuiteHomeScreenState();
+  State<DentaSuiteHomeScreen> createState() => _DentaSuiteHomeScreenState();
 }
 
 class NavItem {
@@ -44,24 +43,34 @@ class NavItem {
   });
 }
 
-class _DentaSuiteHomeScreenState
-    extends State<DentaSuiteHomeScreen> {
-
+class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
   int selectedIndex = 0;
+
+  final GlobalKey<DashboardScreenState> _dashboardKey =
+      GlobalKey<DashboardScreenState>();
+
+  void _goTo(String label) {
+    final index = navigationItems.indexWhere((item) => item.label == label);
+    if (index != -1) {
+      setState(() => selectedIndex = index);
+    }
+  }
 
   List<NavItem> get navigationItems {
     final user = widget.user;
 
     return [
-      // HOME
       NavItem(
         label: 'Home',
         icon: Icons.dashboard_outlined,
         selectedIcon: Icons.dashboard_rounded,
-        page: DashboardScreen(user: user),
+        page: DashboardScreen(
+          key: _dashboardKey,
+          user: user,
+          onNavigate: _goTo,
+        ),
       ),
 
-      // PATIENTS
       NavItem(
         label: 'Patients',
         icon: Icons.people_alt_outlined,
@@ -69,7 +78,6 @@ class _DentaSuiteHomeScreenState
         page: PatientsScreen(user: user),
       ),
 
-      // APPOINTMENTS
       NavItem(
         label: 'Appointments',
         icon: Icons.calendar_month_outlined,
@@ -77,7 +85,6 @@ class _DentaSuiteHomeScreenState
         page: AppointmentScreen(user: user),
       ),
 
-      // TREATMENTS
       NavItem(
         label: 'Treatments',
         icon: Icons.medical_services_outlined,
@@ -85,7 +92,6 @@ class _DentaSuiteHomeScreenState
         page: const TreatmentsScreen(),
       ),
 
-      // CERTIFICATES - DENTIST ONLY
       if (user.isDentist)
         NavItem(
           label: 'Certificates',
@@ -94,7 +100,6 @@ class _DentaSuiteHomeScreenState
           page: const CertificatesScreen(),
         ),
 
-      // ACCOUNTS - ADMIN ONLY
       if (user.isAdmin)
         NavItem(
           label: 'Accounts',
@@ -103,7 +108,6 @@ class _DentaSuiteHomeScreenState
           page: const AccountsScreen(),
         ),
 
-      // PROFILE
       NavItem(
         label: 'Profile',
         icon: Icons.person_outline_rounded,
@@ -122,7 +126,6 @@ class _DentaSuiteHomeScreenState
     final p = context.pal;
     final items = navigationItems;
 
-    // Protect against an invalid index if navigation items change.
     final safeIndex = selectedIndex.clamp(0, items.length - 1);
 
     return Scaffold(
@@ -161,15 +164,16 @@ class _DentaSuiteHomeScreenState
 
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: p.border),
-          ),
+          border: Border(top: BorderSide(color: p.border)),
         ),
 
         child: NavigationBar(
           selectedIndex: safeIndex,
 
           onDestinationSelected: (index) {
+            if (index == 0 && selectedIndex != 0) {
+              _dashboardKey.currentState?.reload();
+            }
             setState(() {
               selectedIndex = index;
             });

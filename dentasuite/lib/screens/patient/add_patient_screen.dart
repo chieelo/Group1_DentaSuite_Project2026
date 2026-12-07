@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
+import 'package:dentasuite/service/api_client.dart';
 
 import 'package:dentasuite/widgets/shared_widgets.dart';
 
@@ -511,7 +511,7 @@ class _AddPatientScreenState extends State<AddPatientScreen> {
     });
 
     try {
-      final response = await http.post(
+      final response = await apiClient.post(
         Uri.parse(patientsEndpoint),
         headers: {
           'Content-Type': 'application/json',
@@ -569,7 +569,15 @@ class _AddPatientScreenState extends State<AddPatientScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Connection error: $error')));
+          .showSnackBar(
+            SnackBar(
+              content: Text(
+                error is NetworkException
+                    ? error.message
+                    : 'Unable to save patient. Please try again.',
+              ),
+            ),
+          );
     } finally {
       if (mounted) {
         setState(() {

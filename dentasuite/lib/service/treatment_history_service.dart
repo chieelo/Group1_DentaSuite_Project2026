@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:dentasuite/service/api_client.dart';
 
 import '../config/app_config.dart';
 import '../model/treatment_history.dart';
@@ -25,7 +26,7 @@ class TreatmentHistoryService {
     final uri = Uri.parse(AppConfig.treatmentHistoryUrl)
         .replace(queryParameters: {'p_id': pId});
 
-    final response = await http.get(uri, headers: _headers);
+    final response = await apiClient.get(uri, headers: _headers);
 
     final decoded = _decode(response);
 
@@ -62,7 +63,7 @@ class TreatmentHistoryService {
   Future<TreatmentHistory> getTreatmentHistory(String tId) async {
     _requireId(tId);
 
-    final response = await http.get(
+    final response = await apiClient.get(
       Uri.parse(AppConfig.treatmentHistoryByIdUrl(tId)),
       headers: _headers,
     );
@@ -96,7 +97,7 @@ class TreatmentHistoryService {
   Future<Map<String, dynamic>> createTreatmentHistory(
     Map<String, dynamic> requestBody,
   ) async {
-    final response = await http.post(
+    final response = await apiClient.post(
       Uri.parse(AppConfig.treatmentHistoryUrl),
       headers: _headers,
       body: jsonEncode(requestBody),
@@ -116,7 +117,7 @@ class TreatmentHistoryService {
   ) async {
     _requireId(tId);
 
-    final response = await http.patch(
+    final response = await apiClient.patch(
       _updateDeleteUrl(tId),
       headers: _headers,
       body: jsonEncode({...requestBody, 't_id': tId.trim()}),
@@ -132,7 +133,7 @@ class TreatmentHistoryService {
   Future<Map<String, dynamic>> deleteTreatmentHistory(String tId) async {
     _requireId(tId);
 
-    final response = await http.delete(
+    final response = await apiClient.delete(
       _updateDeleteUrl(tId),
       headers: _headers,
       body: jsonEncode({'t_id': tId.trim()}),

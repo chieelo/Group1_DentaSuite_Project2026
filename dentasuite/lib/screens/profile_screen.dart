@@ -1,6 +1,6 @@
-
 import 'package:dentasuite/screens/change_password_screen.dart';
 import 'package:dentasuite/screens/personal_information_screen.dart';
+import 'package:dentasuite/widgets/shared_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:dentasuite/model/user.dart';
 
@@ -36,9 +36,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final updatedUser = await Navigator.push<AppUser>(
       context,
       MaterialPageRoute(
-        builder: (context) => PersonalInformationScreen(
-          user: _currentUser,
-        ),
+        builder: (context) => PersonalInformationScreen(user: _currentUser),
       ),
     );
 
@@ -53,11 +51,87 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ChangePasswordScreen(
-          user: _currentUser,
-        ),
+        builder: (context) => ChangePasswordScreen(user: _currentUser),
       ),
     );
+  }
+
+  Future<void> _confirmLogout() async {
+    final p = context.pal;
+
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: p.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 6),
+          contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 6),
+          actionsPadding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+          title: Column(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: p.accentSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.logout_rounded,
+                  size: 20,
+                  color: p.isDark ? mint : navy,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Log Out',
+                textAlign: TextAlign.center,
+                style: ts(context, 17, weight: FontWeight.w700),
+              ),
+            ],
+          ),
+          content: Text(
+            'Are you sure you want to log out?',
+            textAlign: TextAlign.center,
+            style: ts(context, 12.5, sub: true),
+          ),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.accent,
+                      foregroundColor: p.onAccent,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Text('Log Out'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLogout == true && mounted) {
+      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+    }
   }
 
   void _showAboutDentaSuite() {
@@ -99,9 +173,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Icon(
                   Icons.medical_services_rounded,
                   size: 32,
-                  color: isDark
-                      ? ProfileScreen.mint
-                      : ProfileScreen.navy,
+                  color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
                 ),
               ),
               const SizedBox(height: 12),
@@ -128,9 +200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? ProfileScreen.mint
-                          : ProfileScreen.navy,
+                      color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
                     ),
                   ),
 
@@ -159,9 +229,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? ProfileScreen.mint
-                          : ProfileScreen.navy,
+                      color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
                     ),
                   ),
 
@@ -185,9 +253,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? ProfileScreen.mint
-                          : ProfileScreen.navy,
+                      color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
                     ),
                   ),
 
@@ -254,9 +320,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 child: const Text(
                   'Close',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -326,10 +390,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         Center(
           child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 15,
-              vertical: 6,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 6),
             decoration: BoxDecoration(
               color: ProfileScreen.mint,
               borderRadius: BorderRadius.circular(20),
@@ -391,12 +452,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             activeThumbColor: ProfileScreen.navy,
             activeTrackColor: ProfileScreen.mint,
             secondary: Icon(
-              isDark
-                  ? Icons.dark_mode_rounded
-                  : Icons.light_mode_rounded,
-              color: isDark
-                  ? ProfileScreen.mint
-                  : ProfileScreen.navy,
+              isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+              color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
             ),
             title: Text(
               'Dark Mode',
@@ -421,20 +478,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 30),
 
         OutlinedButton.icon(
-          onPressed: () {
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              '/',
-              (route) => false,
-            );
-          },
+          onPressed: _confirmLogout,
           icon: const Icon(Icons.logout, color: Colors.red),
           label: const Text(
             'Log Out',
-            style: TextStyle(
-              color: Colors.red,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
           ),
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: Colors.redAccent),
@@ -481,16 +529,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: ListTile(
           leading: Icon(
             icon,
-            color: isDark
-                ? ProfileScreen.mint
-                : ProfileScreen.navy,
+            color: isDark ? ProfileScreen.mint : ProfileScreen.navy,
           ),
           title: Text(
             title,
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.colorScheme.onSurface,
-            ),
+            style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface),
           ),
           trailing: Icon(
             Icons.chevron_right,

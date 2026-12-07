@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:dentasuite/model/appointment.dart';
-import 'package:http/http.dart' as http;
+import 'package:dentasuite/service/api_client.dart';
 
 class AppointmentService {
   static const String baseUrl =
@@ -12,7 +12,7 @@ class AppointmentService {
   };
 
   static Future<List<Appointment>> getAppointments() async {
-  final response = await http.get(
+  final response = await apiClient.get(
     Uri.parse(baseUrl),
     headers: {
       'Content-Type': 'application/json',
@@ -72,7 +72,7 @@ class AppointmentService {
       'dentist_id': dentistId,
     };
 
-    final response = await http.put(
+    final response = await apiClient.put(
       Uri.parse(baseUrl),
       headers: headers,
       body: jsonEncode(body),
@@ -98,7 +98,7 @@ Future<void> updateAppointment({
 
   print('UPDATE APPOINTMENT REQUEST: ${jsonEncode(body)}');
 
-  final response = await http.patch(
+  final response = await apiClient.patch(
     Uri.parse(baseUrl),
     headers: headers,
     body: jsonEncode(body),
@@ -116,7 +116,7 @@ Future<void> updateAppointment({
 }
 
   Future<void> deleteAppointment(String appointmentId) async {
-    final response = await http.delete(
+    final response = await apiClient.delete(
       Uri.parse('$baseUrl/$appointmentId'),
       headers: headers,
     );

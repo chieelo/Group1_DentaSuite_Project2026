@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:dentasuite/service/api_client.dart';
 
 import '../config/app_config.dart';
 
@@ -12,7 +13,7 @@ class PatientsService {
   };
 
   Future<List<Map<String, String>>> fetchPatients() async {
-    final response = await http.get(
+    final response = await apiClient.get(
       Uri.parse(AppConfig.patientsUrl),
       headers: _headers,
     );
@@ -42,7 +43,7 @@ class PatientsService {
   Future<Map<String, dynamic>> createPatient(
     Map<String, dynamic> requestBody,
   ) async {
-    final response = await http.post(
+    final response = await apiClient.post(
       Uri.parse(AppConfig.patientsUrl),
       headers: _headers,
       body: jsonEncode(requestBody),
@@ -56,7 +57,7 @@ class PatientsService {
     String id,
     Map<String, dynamic> requestBody,
   ) async {
-    final response = await http.patch(
+    final response = await apiClient.patch(
       Uri.parse(AppConfig.patientUrl(Uri.encodeComponent(id))),
       headers: _headers,
       body: jsonEncode(requestBody),
@@ -67,7 +68,7 @@ class PatientsService {
   }
 
   Future<void> deletePatient(String id) async {
-    final response = await http.delete(
+    final response = await apiClient.delete(
       Uri.parse(AppConfig.patientUrl(Uri.encodeComponent(id))),
       headers: _headers,
     );
@@ -79,7 +80,7 @@ class PatientsService {
     final uri = Uri.parse(AppConfig.dentalRecordsUrl)
         .replace(queryParameters: {'p_id': pId});
 
-    final response = await http.get(uri, headers: _headers);
+    final response = await apiClient.get(uri, headers: _headers);
 
     if (kDebugMode) {
       debugPrint('Dental Records URL: $uri');
@@ -130,7 +131,7 @@ class PatientsService {
       return {...tooth, 'p_id': patientId};
     }).toList();
 
-    final response = await http.patch(
+    final response = await apiClient.patch(
       uri,
       headers: _headers,
       body: jsonEncode({'teeth': teethWithPatientId}),

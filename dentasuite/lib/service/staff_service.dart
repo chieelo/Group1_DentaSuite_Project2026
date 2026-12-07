@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dentasuite/config/app_config.dart';
 import 'package:dentasuite/model/staff.dart';
 import 'package:http/http.dart' as http;
+import 'package:dentasuite/service/api_client.dart';
 
 class StaffService {
   Map<String, String> get _headers => {
@@ -54,7 +55,7 @@ class StaffService {
   }
 
   Future<List<Staff>> getStaffList() async {
-    final response = await http.get(
+    final response = await apiClient.get(
       Uri.parse(AppConfig.staffUrl),
       headers: _headers,
     );
@@ -82,7 +83,7 @@ class StaffService {
     required int userLevel,
     required bool status,
   }) async {
-    final response = await http.post(
+    final response = await apiClient.post(
       Uri.parse(AppConfig.staffUrl),
       headers: _headers,
       body: jsonEncode({
@@ -114,7 +115,7 @@ class StaffService {
     required String email,
     required String contactNumber,
   }) async {
-    final response = await http.put(
+    final response = await apiClient.put(
       Uri.parse(AppConfig.staffUrl),
       headers: _headers,
       body: jsonEncode({
@@ -140,7 +141,7 @@ class StaffService {
     final uri = Uri.parse(AppConfig.staffUrl)
         .replace(queryParameters: {'a_id': id});
 
-    final response = await http.delete(uri, headers: _headers);
+    final response = await apiClient.delete(uri, headers: _headers);
 
     final data = _parseResponse(response);
 
@@ -154,7 +155,7 @@ class StaffService {
     final uri = Uri.parse('${AppConfig.staffUrl}/$id')
         .replace(queryParameters: {'q': query.trim()});
 
-    final response = await http.get(uri, headers: _headers);
+    final response = await apiClient.get(uri, headers: _headers);
 
     final data = _parseResponse(response);
     final staffData = data['staff'];

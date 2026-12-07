@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dentasuite/config/app_config.dart';
 import 'package:dentasuite/model/user.dart';
 import 'package:http/http.dart' as http;
+import 'package:dentasuite/service/api_client.dart';
 
 class AccountService {
   Map<String, String> get _headers => {
@@ -53,7 +54,7 @@ class AccountService {
     final uri = Uri.parse(AppConfig.updateAccountUrl)
         .replace(queryParameters: {'a_id': userId});
 
-    final response = await http.get(uri, headers: _headers);
+    final response = await apiClient.get(uri, headers: _headers);
 
     final data = _parseResponse(response);
     final userData = data['user'] ?? data['data'];
@@ -72,7 +73,7 @@ class AccountService {
     required String email,
     required String contactNumber,
   }) async {
-    final response = await http.patch(
+    final response = await apiClient.patch(
       Uri.parse(AppConfig.updateAccountUrl),
       headers: _headers,
       body: jsonEncode({
@@ -99,7 +100,7 @@ class AccountService {
     required String oldPassword,
     required String newPassword,
   }) async {
-    final response = await http.put(
+    final response = await apiClient.put(
       Uri.parse(AppConfig.changePasswordUrl),
       headers: _headers,
       body: jsonEncode({
