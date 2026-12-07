@@ -148,21 +148,6 @@ class _DentaSuiteHomeScreenState
           ],
         ),
 
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: Badge(
-              smallSize: 8,
-              child: Icon(
-                Icons.notifications_none_rounded,
-                color: p.textMain,
-                size: 26,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Divider(height: 1, color: p.border),

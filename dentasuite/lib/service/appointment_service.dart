@@ -86,26 +86,34 @@ class AppointmentService {
     }
   }
 
-  Future<void> updateAppointment({
-    required String appointmentId,
-    required Map<String, dynamic> updates,
-  }) async {
-    final response = await http.patch(
-      Uri.parse(baseUrl),
-      headers: headers,
-      body: jsonEncode({
-        'a_id': appointmentId,
-        ...updates,
-      }),
-    );
 
-    if (response.statusCode != 200 &&
-        response.statusCode != 204) {
-      throw Exception(
-        'Failed to update appointment: ${response.body}',
-      );
-    }
+Future<void> updateAppointment({
+  required String appointmentId,
+  required Map<String, dynamic> updates,
+}) async {
+  final body = {
+    'a_id': appointmentId,
+    'updates': updates,
+  };
+
+  print('UPDATE APPOINTMENT REQUEST: ${jsonEncode(body)}');
+
+  final response = await http.patch(
+    Uri.parse(baseUrl),
+    headers: headers,
+    body: jsonEncode(body),
+  );
+
+  print('UPDATE APPOINTMENT STATUS: ${response.statusCode}');
+  print('UPDATE APPOINTMENT RESPONSE: ${response.body}');
+
+  if (response.statusCode != 200 &&
+      response.statusCode != 204) {
+    throw Exception(
+      'Failed to update appointment: ${response.body}',
+    );
   }
+}
 
   Future<void> deleteAppointment(String appointmentId) async {
     final response = await http.delete(
