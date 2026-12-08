@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
+import 'package:dentasuite/service/api_client.dart';
 
 import '../config/app_config.dart';
 
@@ -56,7 +56,7 @@ class PatientService {
   ];
 
   Future<List<Map<String, String>>> getPatients() async {
-    final response = await http.get(
+    final response = await apiClient.get(
       Uri.parse(AppConfig.patientsUrl),
       headers: {
         'Accept': 'application/json',
@@ -134,7 +134,7 @@ class PatientService {
     String patientId,
     Map<String, dynamic> requestBody,
   ) async {
-    final response = await http.patch(
+    final response = await apiClient.patch(
       Uri.parse(AppConfig.patientUrl(Uri.encodeComponent(patientId))),
       headers: {
         'Accept': 'application/json',

@@ -2,14 +2,15 @@ import 'dart:convert';
 
 import 'package:dentasuite/config/app_config.dart';
 import 'package:dentasuite/model/user.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart';
+import 'package:dentasuite/service/api_client.dart';
 
 class LoginService {
   Future<AppUser> loginRequest({
     required String username,
     required String password,
   }) async {
-    final response = await http.post(
+    final response = await apiClient.post(
       Uri.parse(AppConfig.loginUrl),
       headers: {
         'Content-Type': 'application/json',
@@ -48,9 +49,11 @@ class LoginService {
       );
     }
 
-    print('USER DATA: $userData');
-    print('USER LEVEL: ${userData['a_userlvl']}');
-    print('USER LEVEL TYPE: ${userData['a_userlvl'].runtimeType}');
+    if (kDebugMode) {
+      debugPrint('USER DATA: $userData');
+      debugPrint('USER LEVEL: ${userData['a_userlvl']}');
+      debugPrint('USER LEVEL TYPE: ${userData['a_userlvl'].runtimeType}');
+    }
 
     final loginUser = AppUser.fromJson(userData);
 

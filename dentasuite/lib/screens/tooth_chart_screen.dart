@@ -9,6 +9,8 @@ import '../widgets/shared_widgets.dart';
 
 class ToothChartScreen extends StatefulWidget {
   final String? patientId;
+
+  // MERGED: from your groupmate's version. Only userLevel 1 can edit.
   final int userLevel;
 
   const ToothChartScreen({super.key, this.patientId, required this.userLevel});
@@ -192,7 +194,7 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline, color: Colors.red, size: 38),
+              const Icon(Icons.error_outline, color: Colors.red, size: 38),
               const SizedBox(height: 12),
               Text(
                 'Unable to load dental records.',
@@ -334,6 +336,15 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
                   ),
                 ),
               ],
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: fetchDentalRecords,
+                icon: const Icon(Icons.refresh, size: 17),
+                label: const Text('Refresh Records'),
+              ),
             ),
         ],
       ),
@@ -413,7 +424,7 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: teeth.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final toothNumber = teeth[index];
 
@@ -437,7 +448,7 @@ class _ToothChartScreenState extends State<ToothChartScreen> {
       isEditable: canEdit,
       onChanged: (updatedRecord) {
         if (!canEdit) return;
-        
+
         setState(() {
           dentalRecords[toothNumber] = updatedRecord;
         });

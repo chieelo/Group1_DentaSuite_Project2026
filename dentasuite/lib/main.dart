@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'screens/login_screen.dart';
+import 'service/connectivity_service.dart';
+import 'widgets/connection_gate.dart';
 import 'widgets/shared_widgets.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  ConnectivityService.instance.initialize();
+
   runApp(const DentaSuiteApp());
 }
 
@@ -301,6 +306,9 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
       theme: _buildTheme(false),
       darkTheme: _buildTheme(true),
       themeMode: _themeMode,
+      // Shows the offline fallback screen on top of every page.
+      builder: (context, child) =>
+          ConnectionGate(child: child ?? const SizedBox.shrink()),
       initialRoute: '/',
       routes: {
         '/': (context) => LoginScreen(

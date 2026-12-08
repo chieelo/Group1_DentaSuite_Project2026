@@ -18,7 +18,6 @@ class CertificatesScreen extends StatelessWidget {
 
         const SizedBox(height: 20),
 
-      
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -49,10 +48,7 @@ class CertificatesScreen extends StatelessWidget {
 
               Text(
                 'Prepare a digital certificate using stored patient information.',
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  color: Colors.white70,
-                ),
+                style: GoogleFonts.poppins(fontSize: 11, color: Colors.white70),
               ),
 
               const SizedBox(height: 18),
@@ -63,18 +59,14 @@ class CertificatesScreen extends StatelessWidget {
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text(
-                          'Certificate generation coming soon.',
-                        ),
+                        content: Text('Certificate generation coming soon.'),
                       ),
                     );
                   },
                   icon: const Icon(Icons.add),
                   label: Text(
                     'Create Certificate',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
@@ -120,10 +112,7 @@ class CertificatesScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  style: ts(context, 13, weight: FontWeight.w600),
-                ),
+                Text(name, style: ts(context, 13, weight: FontWeight.w600)),
                 Text(id, style: ts(context, 10, sub: true)),
               ],
             ),

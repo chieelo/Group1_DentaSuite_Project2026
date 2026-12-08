@@ -1,12 +1,13 @@
-
 import 'package:dentasuite/widgets/app_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../model/user.dart';
 import '../widgets/shared_widgets.dart';
+
 import 'dashboard_screen.dart';
-import 'patients_screen.dart';
+import 'patient/patients_screen.dart';
+import 'appointments/appointment_screen.dart';
 import 'treatments_screen.dart';
 import 'certificates_screen.dart';
 import 'accounts_screen.dart';
@@ -25,8 +26,7 @@ class DentaSuiteHomeScreen extends StatefulWidget {
   });
 
   @override
-  State<DentaSuiteHomeScreen> createState() =>
-      _DentaSuiteHomeScreenState();
+  State<DentaSuiteHomeScreen> createState() => _DentaSuiteHomeScreenState();
 }
 
 class NavItem {
@@ -43,9 +43,18 @@ class NavItem {
   });
 }
 
-class _DentaSuiteHomeScreenState
-    extends State<DentaSuiteHomeScreen> {
+class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
   int selectedIndex = 0;
+
+  final GlobalKey<DashboardScreenState> _dashboardKey =
+      GlobalKey<DashboardScreenState>();
+
+  void _goTo(String label) {
+    final index = navigationItems.indexWhere((item) => item.label == label);
+    if (index != -1) {
+      setState(() => selectedIndex = index);
+    }
+  }
 
   List<NavItem> get navigationItems {
     final user = widget.user;
@@ -55,20 +64,34 @@ class _DentaSuiteHomeScreenState
         label: 'Home',
         icon: Icons.dashboard_outlined,
         selectedIcon: Icons.dashboard_rounded,
-        page: DashboardScreen(user: user),
+        page: DashboardScreen(
+          key: _dashboardKey,
+          user: user,
+          onNavigate: _goTo,
+        ),
       ),
+
       NavItem(
         label: 'Patients',
         icon: Icons.people_alt_outlined,
         selectedIcon: Icons.people_alt_rounded,
-        page: PatientsScreen(user: user)
+        page: PatientsScreen(user: user),
       ),
+
+      NavItem(
+        label: 'Appointments',
+        icon: Icons.calendar_month_outlined,
+        selectedIcon: Icons.calendar_month_rounded,
+        page: AppointmentScreen(user: user),
+      ),
+
       NavItem(
         label: 'Treatments',
         icon: Icons.medical_services_outlined,
         selectedIcon: Icons.medical_services_rounded,
         page: const TreatmentsScreen(),
       ),
+
       if (user.isDentist)
         NavItem(
           label: 'Certificates',
@@ -76,6 +99,7 @@ class _DentaSuiteHomeScreenState
           selectedIcon: Icons.description_rounded,
           page: const CertificatesScreen(),
         ),
+
       if (user.isAdmin)
         NavItem(
           label: 'Accounts',
@@ -83,6 +107,7 @@ class _DentaSuiteHomeScreenState
           selectedIcon: Icons.manage_accounts_rounded,
           page: const AccountsScreen(),
         ),
+
       NavItem(
         label: 'Profile',
         icon: Icons.person_outline_rounded,
@@ -101,18 +126,20 @@ class _DentaSuiteHomeScreenState
     final p = context.pal;
     final items = navigationItems;
 
+    final safeIndex = selectedIndex.clamp(0, items.length - 1);
+
     return Scaffold(
       backgroundColor: p.bg,
+
       appBar: AppBar(
         backgroundColor: p.surface,
         elevation: 0,
+
         title: Row(
           children: [
-            const AppLogo(
-              width: 30,
-              height: 30,
-            ),
+            const AppLogo(width: 30, height: 30),
             const SizedBox(width: 10),
+
             Text(
               'DentaSuite',
               style: GoogleFonts.poppins(
@@ -123,47 +150,35 @@ class _DentaSuiteHomeScreenState
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: Badge(
-              smallSize: 8,
-              child: Icon(
-                Icons.notifications_none_rounded,
-                color: p.textMain,
-                size: 26,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
+
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            color: p.border,
-          ),
+          child: Divider(height: 1, color: p.border),
         ),
       ),
 
       body: IndexedStack(
-        index: selectedIndex,
+        index: safeIndex,
         children: items.map((item) => item.page).toList(),
       ),
 
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: p.border),
-          ),
+          border: Border(top: BorderSide(color: p.border)),
         ),
+
         child: NavigationBar(
-          selectedIndex: selectedIndex,
+          selectedIndex: safeIndex,
+
           onDestinationSelected: (index) {
+            if (index == 0 && selectedIndex != 0) {
+              _dashboardKey.currentState?.reload();
+            }
             setState(() {
               selectedIndex = index;
             });
           },
+
           destinations: items.map((item) {
             return NavigationDestination(
               icon: Icon(item.icon),
