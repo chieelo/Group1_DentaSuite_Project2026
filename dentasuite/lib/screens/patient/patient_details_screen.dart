@@ -210,8 +210,8 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
               color: !isProvided
                   ? colors.surfaceContainerHighest
                   : isYes
-                  ? Colors.red.withValues(alpha: 0.12)
-                  : Colors.green.withValues(alpha: 0.12),
+                  ? Colors.green.withValues(alpha: 0.12)
+                  : Colors.red.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -222,8 +222,8 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
                 color: !isProvided
                     ? colors.onSurfaceVariant
                     : isYes
-                    ? Colors.red
-                    : Colors.green,
+                    ? Colors.green
+                    : Colors.red,
               ),
             ),
           ),
