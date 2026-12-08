@@ -4,8 +4,8 @@
 
 DentaSuite is a Flutter clinic-management app. `DentaSuiteApp` opens the login
 screen; successful authentication routes to a role-aware home screen with
-dashboard, patient directory, treatments, profile, and (for dentists) certificate
-or (for administrators) account destinations. Patient records, dental charts,
+dashboard, patient directory, treatments, profile, and (for administrators)
+account destinations. Patient records, dental charts,
 treatments, staff accounts, and own-account changes are handled by HTTP services
 against the configured AWS API. The project uses `StatefulWidget` state, has
 four API-backed model types (`AppUser`, `Staff`, `TreatmentHistory`, and

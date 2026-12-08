@@ -9,7 +9,6 @@ import 'dashboard_screen.dart';
 import 'patient/patients_screen.dart';
 import 'appointments/appointment_screen.dart';
 import 'treatments_screen.dart';
-import 'certificates_screen.dart';
 import 'accounts_screen.dart';
 import 'profile_screen.dart';
 
@@ -91,14 +90,6 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
         selectedIcon: Icons.medical_services_rounded,
         page: const TreatmentsScreen(),
       ),
-
-      if (user.isDentist)
-        NavItem(
-          label: 'Certificates',
-          icon: Icons.description_outlined,
-          selectedIcon: Icons.description_rounded,
-          page: const CertificatesScreen(),
-        ),
 
       if (user.isAdmin)
         NavItem(
