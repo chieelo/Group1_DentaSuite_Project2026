@@ -57,7 +57,7 @@ class LoginService {
 
     final loginUser = AppUser.fromJson(userData);
 
-    if (loginUser.userLevel < 0 || loginUser.userLevel > 2) {
+    if (loginUser.userLevel < 0 || loginUser.userLevel > 3) {
       throw Exception('Your account has an invalid user role.');
     }
 

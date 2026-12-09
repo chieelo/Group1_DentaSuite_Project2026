@@ -1,4 +1,6 @@
 
+import 'package:dentasuite/model/procedure.dart';
+import 'package:dentasuite/service/procedure_service.dart';
 import 'package:flutter/material.dart';
 
 import '../model/user.dart';
@@ -26,6 +28,13 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
       TreatmentHistoryService();
 
   final PatientService _patientService = PatientService();
+  final ProcedureService _procedureService = ProcedureService();
+
+  List<Procedure> _allProcedures = [];
+  List<Procedure> _procedures = [];
+
+  bool _isLoadingProcedures = false;
+  String? _procedureError;
 
   late final TabController _tabController;
 
@@ -35,14 +44,12 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   bool _isLoading = true;
   String? _error;
 
-  // Only dentists can manage patient treatment history.
   bool get _canManageTreatments => widget.user.isDentist;
-
-  // Only administrators can manage the procedure catalog.
   bool get _canManageProcedures => widget.user.isAdmin;
 
+  // Adult permanent teeth: 1–32.
   final List<int> _toothNumbers =
-      List.generate(34, (index) => index + 1);
+      List.generate(32, (index) => index + 1);
 
   final List<String> _treatmentStatuses = [
     'Planned',
@@ -60,6 +67,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
       vsync: this,
     );
 
+    _loadProcedures();
     _loadTreatments();
   }
 
@@ -67,6 +75,50 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  // ------------------------------------------------------------
+  // LOAD PROCEDURES
+  // ------------------------------------------------------------
+
+  Future<void> _loadProcedures() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingProcedures = true;
+      _procedureError = null;
+    });
+
+    try {
+      final procedures = await _procedureService.getProcedures();
+
+      if (!mounted) return;
+
+      final sortedProcedures = [...procedures]
+        ..sort(
+          (a, b) => a.procedureName.compareTo(b.procedureName),
+        );
+
+      setState(() {
+        _allProcedures = sortedProcedures;
+
+        _procedures = sortedProcedures
+            .where(
+              (procedure) =>
+                  procedure.status.toLowerCase() == 'active',
+            )
+            .toList();
+
+        _isLoadingProcedures = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _procedureError = 'Failed to load procedures: $e';
+        _isLoadingProcedures = false;
+      });
+    }
   }
 
   // ------------------------------------------------------------
@@ -145,7 +197,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   }
 
   // ------------------------------------------------------------
-  // PATIENT INFORMATION
+  // PATIENT AND PROCEDURE INFORMATION
   // ------------------------------------------------------------
 
   String _getPatientName(String patientId) {
@@ -160,6 +212,29 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
     }
 
     return 'Unknown Patient';
+  }
+
+  // Get the procedure name using its procedure ID.
+  String _getProcedureName(String procedureId) {
+    for (final procedure in _allProcedures) {
+      if (procedure.procedureId.trim() == procedureId.trim()) {
+        return procedure.procedureName;
+      }
+    }
+
+    return procedureId.isNotEmpty
+        ? 'Procedure ID: $procedureId'
+        : 'Unnamed Procedure';
+  }
+
+  Procedure? _getProcedureById(String procedureId) {
+    for (final procedure in _allProcedures) {
+      if (procedure.procedureId.trim() == procedureId.trim()) {
+        return procedure;
+      }
+    }
+
+    return null;
   }
 
   String _formatDate(String date) {
@@ -207,16 +282,36 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   }
 
   // ------------------------------------------------------------
-  // ADD / EDIT TREATMENT HISTORY
+  // ADD / EDIT TREATMENT
   // ------------------------------------------------------------
 
   Future<void> _showTreatmentForm({
     TreatmentHistory? treatment,
   }) async {
-    // Safety check: only dentists can manage treatment history.
     if (!_canManageTreatments) return;
 
     final bool isEditing = treatment != null;
+
+    await _loadProcedures();
+
+    if (!mounted) return;
+
+    if (_procedureError != null && _allProcedures.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to load the Procedure Catalog. $_procedureError',
+          ),
+          backgroundColor: Colors.red,
+          action: SnackBarAction(
+            label: 'Retry',
+            onPressed: _loadProcedures,
+          ),
+        ),
+      );
+
+      return;
+    }
 
     try {
       await _loadPatients();
@@ -236,7 +331,9 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
     if (!mounted) return;
 
     final availablePatients = _patients
-        .where((patient) => (patient['id'] ?? '').trim().isNotEmpty)
+        .where(
+          (patient) => (patient['id'] ?? '').trim().isNotEmpty,
+        )
         .toList();
 
     if (availablePatients.isEmpty) {
@@ -252,10 +349,6 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
     }
 
     final formKey = GlobalKey<FormState>();
-
-    final procedureController = TextEditingController(
-      text: treatment?.procedure ?? '',
-    );
 
     final descriptionController = TextEditingController(
       text: treatment?.description ?? '',
@@ -282,6 +375,27 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
       selectedStatus = 'Planned';
     }
 
+    // Find the existing procedure using its ID.
+    Procedure? selectedProcedure;
+
+    if (treatment != null) {
+      selectedProcedure = _getProcedureById(treatment.procedureId);
+    }
+
+    // Active procedures are available for new records.
+    // Retain the previously selected inactive procedure when editing.
+    final List<Procedure> availableProcedures = [
+      ..._procedures,
+    ];
+
+    if (selectedProcedure != null &&
+        !availableProcedures.any(
+          (procedure) =>
+              procedure.procedureId == selectedProcedure!.procedureId,
+        )) {
+      availableProcedures.add(selectedProcedure);
+    }
+
     bool isSaving = false;
 
     try {
@@ -291,6 +405,10 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
         builder: (dialogContext) {
           return StatefulBuilder(
             builder: (context, setDialogState) {
+              // ------------------------------------------------
+              // DATE PICKER
+              // ------------------------------------------------
+
               Future<void> selectDate() async {
                 DateTime initialDate = DateTime.now();
 
@@ -331,6 +449,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           // PATIENT
+
                           DropdownButtonFormField<String>(
                             initialValue: selectedPatientId,
                             isExpanded: true,
@@ -370,6 +489,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                           const SizedBox(height: 15),
 
                           // TOOTH NUMBER
+
                           DropdownButtonFormField<int>(
                             initialValue: selectedToothNo,
                             isExpanded: true,
@@ -399,27 +519,182 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
 
                           const SizedBox(height: 15),
 
-                          // PROCEDURE NAME
-                          TextFormField(
-                            controller: procedureController,
-                            decoration: const InputDecoration(
-                              labelText: 'Procedure Name',
-                              hintText: 'e.g. Filling, Extraction',
-                              border: OutlineInputBorder(),
-                            ),
+                          // SEARCHABLE PROCEDURE DROPDOWN
+
+                          FormField<Procedure>(
+                            initialValue: selectedProcedure,
                             validator: (value) {
-                              if (value == null ||
-                                  value.trim().isEmpty) {
-                                return 'Please enter the procedure.';
+                              if (value == null) {
+                                return 'Please select a procedure from the catalog.';
+                              }
+
+                              if (value.procedureId.trim().isEmpty) {
+                                return 'Selected procedure has no ID.';
                               }
 
                               return null;
+                            },
+                            builder: (field) {
+                              return Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  Autocomplete<Procedure>(
+                                    initialValue: TextEditingValue(
+                                      text: field.value?.procedureName ?? '',
+                                    ),
+                                    displayStringForOption: (procedure) =>
+                                        procedure.procedureName,
+                                    optionsBuilder: (textEditingValue) {
+                                      final query = textEditingValue.text
+                                          .toLowerCase()
+                                          .trim();
+
+                                      if (query.isEmpty) {
+                                        return availableProcedures;
+                                      }
+
+                                      return availableProcedures.where(
+                                        (procedure) {
+                                          return procedure.procedureName
+                                                  .toLowerCase()
+                                                  .contains(query) ||
+                                              procedure.description
+                                                  .toLowerCase()
+                                                  .contains(query);
+                                        },
+                                      );
+                                    },
+                                    onSelected: (procedure) {
+                                      selectedProcedure = procedure;
+                                      field.didChange(procedure);
+                                    },
+                                    fieldViewBuilder: (
+                                      context,
+                                      textEditingController,
+                                      focusNode,
+                                      onFieldSubmitted,
+                                    ) {
+                                      return TextFormField(
+                                        controller: textEditingController,
+                                        focusNode: focusNode,
+                                        decoration: InputDecoration(
+                                          labelText: 'Procedure Name',
+                                          hintText:
+                                              'Search or select a procedure',
+                                          border:
+                                              const OutlineInputBorder(),
+                                          suffixIcon: const Icon(
+                                            Icons.arrow_drop_down,
+                                          ),
+                                          errorText: field.errorText,
+                                        ),
+                                        onChanged: (value) {
+                                          if (field.value != null &&
+                                              value !=
+                                                  field.value!.procedureName) {
+                                            selectedProcedure = null;
+                                            field.didChange(null);
+                                          }
+                                        },
+                                      );
+                                    },
+                                    optionsViewBuilder: (
+                                      context,
+                                      onSelected,
+                                      options,
+                                    ) {
+                                      return Align(
+                                        alignment: Alignment.topLeft,
+                                        child: Material(
+                                          elevation: 4,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          child: ConstrainedBox(
+                                            constraints:
+                                                const BoxConstraints(
+                                              maxHeight: 220,
+                                              maxWidth: 400,
+                                            ),
+                                            child: ListView.builder(
+                                              padding: EdgeInsets.zero,
+                                              shrinkWrap: true,
+                                              itemCount: options.length,
+                                              itemBuilder: (
+                                                context,
+                                                index,
+                                              ) {
+                                                final procedure =
+                                                    options.elementAt(index);
+
+                                                return ListTile(
+                                                  title: Text(
+                                                    procedure.procedureName,
+                                                  ),
+                                                  subtitle: procedure
+                                                          .description
+                                                          .isNotEmpty
+                                                      ? Text(
+                                                          procedure.description,
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        )
+                                                      : null,
+                                                  onTap: () {
+                                                    onSelected(procedure);
+                                                  },
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+
+                                  if (_isLoadingProcedures)
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 8),
+                                      child: LinearProgressIndicator(),
+                                    ),
+
+                                  if (_procedureError != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Text(
+                                        _procedureError!,
+                                        style: const TextStyle(
+                                          color: Colors.red,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+
+                                  if (!_isLoadingProcedures &&
+                                      _procedureError == null &&
+                                      availableProcedures.isEmpty)
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 8),
+                                      child: Text(
+                                        'No active procedures available. '
+                                        'Please add a procedure in the '
+                                        'Procedure Catalog.',
+                                        style: TextStyle(
+                                          color: Colors.grey,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              );
                             },
                           ),
 
                           const SizedBox(height: 15),
 
                           // DESCRIPTION
+
                           TextFormField(
                             controller: descriptionController,
                             maxLines: 3,
@@ -434,6 +709,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                           const SizedBox(height: 15),
 
                           // DATE
+
                           TextFormField(
                             controller: dateController,
                             readOnly: true,
@@ -466,6 +742,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                           const SizedBox(height: 15),
 
                           // STATUS
+
                           DropdownButtonFormField<String>(
                             initialValue: selectedStatus,
                             isExpanded: true,
@@ -492,6 +769,9 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                     ),
                   ),
                 ),
+
+                // FORM ACTIONS
+
                 actions: [
                   TextButton(
                     onPressed: isSaving
@@ -501,11 +781,19 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                           },
                     child: const Text('Cancel'),
                   ),
+
                   ElevatedButton(
                     onPressed: isSaving
                         ? null
                         : () async {
                             if (!formKey.currentState!.validate()) {
+                              return;
+                            }
+
+                            final procedure = selectedProcedure;
+
+                            if (procedure == null ||
+                                procedure.procedureId.trim().isEmpty) {
                               return;
                             }
 
@@ -516,28 +804,17 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                               isSaving = true;
                             });
 
-                            final requestBody = isEditing
-                                ? {
-                                    'tooth_no': selectedToothNo,
-                                    'procedure_name':
-                                        procedureController.text.trim(),
-                                    'description':
-                                        descriptionController.text.trim(),
-                                    'treatment_date':
-                                        dateController.text.trim(),
-                                    'status': selectedStatus,
-                                  }
-                                : {
-                                    'p_id': selectedPatientId,
-                                    'tooth_no': selectedToothNo,
-                                    'procedure_name':
-                                        procedureController.text.trim(),
-                                    'description':
-                                        descriptionController.text.trim(),
-                                    'treatment_date':
-                                        dateController.text.trim(),
-                                    'status': selectedStatus,
-                                  };
+                            // Send procedure_id as the relationship.
+                            // Procedure name is retrieved from the catalog.
+                            final Map<String, dynamic> requestBody = {
+                              if (!isEditing) 'p_id': selectedPatientId,
+                              'procedure_id': procedure.procedureId.trim(),
+                              'tooth_no': selectedToothNo,
+                              'description':
+                                  descriptionController.text.trim(),
+                              'treatment_date': dateController.text.trim(),
+                              'status': selectedStatus,
+                            };
 
                             try {
                               if (isEditing) {
@@ -603,7 +880,6 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
         },
       );
     } finally {
-      procedureController.dispose();
       descriptionController.dispose();
       dateController.dispose();
     }
@@ -618,6 +894,8 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   ) async {
     if (!_canManageTreatments) return;
 
+    final procedureName = _getProcedureName(treatment.procedureId);
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -625,7 +903,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
           title: const Text('Delete Treatment'),
           content: Text(
             'Are you sure you want to delete '
-            '${treatment.procedure}?\n\n'
+            '$procedureName?\n\n'
             'This action cannot be undone.',
           ),
           actions: [
@@ -769,6 +1047,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
     final p = context.pal;
 
     final patientName = _getPatientName(treatment.pId);
+    final procedureName = _getProcedureName(treatment.procedureId);
     final statusColor = _getStatusColor(treatment.status);
 
     return appCard(
@@ -788,9 +1067,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  treatment.procedure.isNotEmpty
-                      ? treatment.procedure
-                      : 'Unnamed Procedure',
+                  procedureName,
                   style: ts(
                     context,
                     13,
@@ -849,7 +1126,6 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
             ),
           ),
 
-          // Only dentists can edit or delete treatment history.
           if (_canManageTreatments)
             PopupMenuButton<String>(
               icon: Icon(
@@ -913,12 +1189,10 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
             children: [
               Expanded(
                 child: sectionTitle(
-                  'Treatment History',
-                  subtitle: 'View patient dental treatment records',
+                  'Treatment Management',
+                  subtitle: 'Manage patient dental treatment records',
                 ),
               ),
-
-              // Only dentists can add patient treatment records.
               if (_canManageTreatments) ...[
                 const SizedBox(width: 10),
                 ElevatedButton(
@@ -949,7 +1223,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   }
 
   // ------------------------------------------------------------
-  // MAIN SCREEN
+  // MAIN BUILD
   // ------------------------------------------------------------
 
   @override
@@ -969,7 +1243,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
               tabs: const [
                 Tab(
                   icon: Icon(Icons.history_rounded),
-                  text: 'Treatment History',
+                  text: 'Treatment Management',
                 ),
                 Tab(
                   icon: Icon(Icons.medical_services_outlined),
@@ -983,10 +1257,6 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
               controller: _tabController,
               children: [
                 _buildTreatmentHistoryTab(),
-
-                // Procedure catalog:
-                // Admin = manage
-                // Dentist / Assistant = view only
                 ProceduresSection(
                   canManage: _canManageProcedures,
                 ),

@@ -392,7 +392,7 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      treatment.procedure,
+                      treatment.procedureId,
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
