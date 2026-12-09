@@ -46,7 +46,7 @@ class Staff {
 
   String get role {
     switch (userLevel) {
-      case 0:
+      case 3:
         return 'Admin';
       case 1:
         return 'Dentist';

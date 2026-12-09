@@ -341,7 +341,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                               ),
                               items: const [
                                 DropdownMenuItem(
-                                  value: 0,
+                                  value: 3,
                                   child: Text('Admin'),
                                 ),
                                 DropdownMenuItem(

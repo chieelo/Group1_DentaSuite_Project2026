@@ -208,6 +208,12 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
     return null;
   }
 
+  bool _doesNotRequireToothNumber(String? procedureName) {
+    final name = procedureName?.toLowerCase().trim() ?? '';
+
+    return name == 'dental braces' || name == 'oral prophylaxis';
+  }
+
   String _formatDate(String date) {
     if (date.isEmpty || date.toLowerCase() == 'null') {
       return 'No date available';
@@ -335,6 +341,12 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
 
     if (treatment != null) {
       selectedProcedure = _getProcedureById(treatment.procedureId);
+
+      if (_doesNotRequireToothNumber(
+        selectedProcedure?.procedureName,
+      )) {
+        selectedToothNo = null;
+      }
     }
 
     final List<Procedure> availableProcedures = [..._procedures];
@@ -558,34 +570,38 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 15),
-                            DropdownButtonFormField<int>(
-                              initialValue: selectedToothNo,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Tooth Number',
-                                border: OutlineInputBorder(),
-                              ),
-                              items: _toothNumbers.map((number) {
-                                return DropdownMenuItem<int>(
-                                  value: number,
-                                  child: Text(number.toString()),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                setDialogState(() {
-                                  selectedToothNo = value;
-                                });
-                                syncUnsaved();
-                              },
-                              validator: (value) {
-                                if (value == null) {
-                                  return 'Please select a tooth number.';
-                                }
+                            if (!_doesNotRequireToothNumber(
+                              selectedProcedure?.procedureName,
+                            )) ...[
+                              const SizedBox(height: 15),
+                              DropdownButtonFormField<int>(
+                                initialValue: selectedToothNo,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Tooth Number',
+                                  border: OutlineInputBorder(),
+                                ),
+                                items: _toothNumbers.map((number) {
+                                  return DropdownMenuItem<int>(
+                                    value: number,
+                                    child: Text(number.toString()),
+                                  );
+                                }).toList(),
+                                onChanged: (value) {
+                                  setDialogState(() {
+                                    selectedToothNo = value;
+                                  });
+                                  syncUnsaved();
+                                },
+                                validator: (value) {
+                                  if (value == null) {
+                                    return 'Please select a tooth number.';
+                                  }
 
-                                return null;
-                              },
-                            ),
+                                  return null;
+                                },
+                              ),
+                            ],
                             const SizedBox(height: 15),
                             FormField<Procedure>(
                               initialValue: selectedProcedure,
@@ -631,8 +647,15 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                                         });
                                       },
                                       onSelected: (procedure) {
-                                        selectedProcedure = procedure;
-                                        field.didChange(procedure);
+                                        setDialogState(() {
+                                          selectedProcedure = procedure;
+                                          field.didChange(procedure);
+
+                                          if (_doesNotRequireToothNumber(procedure.procedureName)) {
+                                            selectedToothNo = null;
+                                          }
+                                        });
+
                                         syncUnsaved();
                                       },
                                       fieldViewBuilder:
@@ -645,6 +668,18 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                                             return TextFormField(
                                               controller: textEditingController,
                                               focusNode: focusNode,
+                                              onTap: () {
+                                                if (field.value != null) {
+                                                  textEditingController.clear();
+
+                                                  setDialogState(() {
+                                                    selectedProcedure = null;
+                                                    field.didChange(null);
+                                                  });
+
+                                                  syncUnsaved();
+                                                }
+                                              },
                                               decoration: InputDecoration(
                                                 labelText: 'Procedure Name',
                                                 hintText: 'Search or select a procedure',
