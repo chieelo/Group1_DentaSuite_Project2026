@@ -508,13 +508,6 @@ class DashboardScreenState extends State<DashboardScreen> {
           'Treatments',
           _green,
         ),
-      if (user.isDentist)
-        _quickAction(
-          context,
-          Icons.description_rounded,
-          'Certificates',
-          _amber,
-        ),
       if (user.isAssistant)
         _quickAction(
           context,

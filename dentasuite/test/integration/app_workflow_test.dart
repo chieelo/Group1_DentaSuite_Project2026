@@ -53,10 +53,7 @@ Future<void> _loginAs(WidgetTester tester, int userLevel) async {
 
   if (userLevel == 0) {
     expect(find.text('Accounts'), findsOneWidget);
-  } else if (userLevel == 1) {
-    expect(find.text('Certificates'), findsOneWidget);
   } else {
-    expect(find.text('Certificates'), findsNothing);
     expect(find.text('Accounts'), findsNothing);
   }
 }
@@ -70,8 +67,7 @@ void main() {
       final client = MockClient((request) async {
         requests.add(request);
 
-        if (request.url.path.endsWith('/login') &&
-            request.method == 'POST') {
+        if (request.url.path.endsWith('/login') && request.method == 'POST') {
           return _jsonResponse({
             'user': {
               'a_id': 'U-1',
@@ -83,8 +79,7 @@ void main() {
           });
         }
 
-        if (request.url.path.endsWith('/patients') &&
-            request.method == 'GET') {
+        if (request.url.path.endsWith('/patients') && request.method == 'GET') {
           return _jsonResponse(_patientPayload());
         }
 

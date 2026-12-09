@@ -29,5 +29,5 @@ class AppConfig {
 
   static String staffByIdUrl(String id) => '$staffUrl/$id';
 
-  
+  static const String proceduresUrl = '$baseUrl/procedures';
 }
