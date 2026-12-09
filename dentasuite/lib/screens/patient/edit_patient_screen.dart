@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:dentasuite/service/patient_service.dart';
 import 'package:dentasuite/widgets/shared_widgets.dart';
+import 'package:dentasuite/widgets/unsaved_changes_guard.dart';
 
 class EditPatientScreen extends StatefulWidget {
   final Map<String, String> patient;
@@ -13,7 +14,8 @@ class EditPatientScreen extends StatefulWidget {
   State<EditPatientScreen> createState() => _EditPatientScreenState();
 }
 
-class _EditPatientScreenState extends State<EditPatientScreen> {
+class _EditPatientScreenState extends State<EditPatientScreen>
+    with UnsavedChangesGuard<EditPatientScreen> {
   final _formKey = GlobalKey<FormState>();
   final PatientService _patientService = PatientService();
 
@@ -154,6 +156,57 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
     breastfeeding = _readBool('is_breastfeeding') ?? false;
     pregnant = _readBool('is_pregnant') ?? false;
     birthControl = _readBool('on_birth_control') ?? false;
+
+    watchControllers([
+      nameController,
+      addressController,
+      contactController,
+      emailController,
+      occupationController,
+      treatmentController,
+      illnessController,
+      hospitalizationController,
+      medicationController,
+      otherAllergyController,
+    ]);
+    captureInitialSnapshot();
+  }
+
+  @override
+  String get formSnapshot => [
+    nameController.text,
+    addressController.text,
+    contactController.text,
+    emailController.text,
+    occupationController.text,
+    treatmentController.text,
+    illnessController.text,
+    hospitalizationController.text,
+    medicationController.text,
+    otherAllergyController.text,
+    civilStatus,
+    goodHealth,
+    underTreatment,
+    hospitalized,
+    seriousIllness,
+    takingMedication,
+    usesTobacco,
+    ([...selectedAllergies]..sort()).join(','),
+    ([...selectedIllnesses]..sort()).join(','),
+    breastfeeding,
+    pregnant,
+    birthControl,
+  ].join('|');
+
+  @override
+  Future<bool> saveFromUnsavedPrompt() async {
+    FocusScope.of(context).unfocus();
+
+    if (!_formKey.currentState!.validate()) {
+      return false;
+    }
+
+    return _saveChanges();
   }
 
   String _getValue(String displayKey, String databaseKey) {
@@ -360,7 +413,7 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
     }
   }
 
-  Future<void> _saveChanges() async {
+  Future<bool> _saveChanges() async {
     final patientId = (widget.patient['id'] ?? widget.patient['p_id'] ?? '')
         .trim();
 
@@ -368,7 +421,7 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Patient ID is missing.')));
-      return;
+      return false;
     }
 
     setState(() {
@@ -393,17 +446,13 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
       'serious_illness_history': seriousIllness ?? false,
       'uses_tobacco': usesTobacco ?? false,
       'allergy_aspirin': selectedAllergies.contains('Aspirin'),
-
       'allergy_local_anesthetic': selectedAllergies.contains(
         'Local Anesthetic (e.g. Lidocaine)',
       ),
-
       'allergy_latex': selectedAllergies.contains('Latex'),
-
       'allergy_penicillin': selectedAllergies.contains(
         'Penicillin - Antibiotic',
       ),
-
       'allergy_sulfa_drugs': selectedAllergies.contains('Sulfa-Drugs'),
       'is_breastfeeding': breastfeeding,
       'is_pregnant': pregnant,
@@ -449,11 +498,13 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
             : value.toString();
       });
 
-      if (!mounted) return;
+      if (!mounted) return false;
 
       Navigator.pop(context, updatedPatient);
+
+      return true;
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) return false;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -461,6 +512,8 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
           backgroundColor: Colors.red,
         ),
       );
+
+      return false;
     } finally {
       if (mounted) {
         setState(() {
@@ -474,273 +527,233 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
   Widget build(BuildContext context) {
     final p = context.pal;
 
-    return Scaffold(
-      backgroundColor: p.bg,
-      appBar: AppBar(
-        backgroundColor: p.isDark ? p.surface : navy,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: Text(
-          'Edit Patient Record',
-          style: GoogleFonts.poppins(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
+    return unsavedGuard(
+      child: Scaffold(
+        backgroundColor: p.bg,
+        appBar: AppBar(
+          backgroundColor: p.isDark ? p.surface : navy,
+          foregroundColor: Colors.white,
+          iconTheme: const IconThemeData(color: Colors.white),
+          title: Text(
+            'Edit Patient Record',
+            style: GoogleFonts.poppins(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+            ),
           ),
         ),
-      ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _sectionHeader(Icons.person, 'PATIENT INFORMATION'),
-
-              _sectionCard([
-                _textField(
-                  'Full Name',
-                  nameController,
-                  validator: validateName,
-                ),
-
-                _readOnlyField('Gender', gender ?? 'Not provided'),
-
-                _textField('Address', addressController),
-
-                _textField(
-                  'Contact No.',
-                  contactController,
-                  keyboardType: TextInputType.phone,
-                  validator: validateContact,
-                ),
-
-                _readOnlyField('Birthdate', formatDate(birthdate)),
-
-                _dropdown('Civil Status', civilStatus, civilStatuses, (value) {
-                  setState(() {
-                    civilStatus = value;
-                  });
-                }),
-
-                _textField(
-                  'Email Address',
-                  emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: validateEmail,
-                ),
-
-                _textField('Occupation', occupationController),
-              ]),
-
-              const SizedBox(height: 20),
-
-              _sectionHeader(Icons.medical_services, 'MEDICAL RECORD'),
-
-              _sectionCard([
-                Text(
-                  'Please answer the following questions honestly.',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: p.textSub,
-                    fontStyle: FontStyle.italic,
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionHeader(Icons.person, 'PATIENT INFORMATION'),
+                _sectionCard([
+                  _textField(
+                    'Full Name',
+                    nameController,
+                    validator: validateName,
                   ),
-                ),
-
-                const SizedBox(height: 15),
-
-                _subheading('General Health'),
-
-                const SizedBox(height: 8),
-
-                _yesNoQuestion('Are you in good health?', goodHealth, (value) {
-                  setState(() {
-                    goodHealth = value;
-                  });
-                }),
-
-                _yesNoQuestion(
-                  'Are you under medical treatment now?',
-                  underTreatment,
-                  (value) {
+                  _readOnlyField('Gender', gender ?? 'Not provided'),
+                  _textField('Address', addressController),
+                  _textField(
+                    'Contact No.',
+                    contactController,
+                    keyboardType: TextInputType.phone,
+                    validator: validateContact,
+                  ),
+                  _readOnlyField('Birthdate', formatDate(birthdate)),
+                  _dropdown('Civil Status', civilStatus, civilStatuses, (
+                    value,
+                  ) {
                     setState(() {
-                      underTreatment = value;
+                      civilStatus = value;
                     });
-                  },
-                ),
-
-                if (underTreatment == true)
+                  }),
                   _textField(
-                    'What is the condition being treated?',
-                    treatmentController,
-                    validator: validateRequired,
+                    'Email Address',
+                    emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    validator: validateEmail,
                   ),
-
-                _yesNoQuestion(
-                  'Have you ever been hospitalized?',
-                  hospitalized,
-                  (value) {
+                  _textField('Occupation', occupationController),
+                ]),
+                const SizedBox(height: 20),
+                _sectionHeader(Icons.medical_services, 'MEDICAL RECORD'),
+                _sectionCard([
+                  Text(
+                    'Please answer the following questions honestly.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      color: p.textSub,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  _subheading('General Health'),
+                  const SizedBox(height: 8),
+                  _yesNoQuestion('Are you in good health?', goodHealth, (
+                    value,
+                  ) {
                     setState(() {
-                      hospitalized = value;
+                      goodHealth = value;
                     });
-                  },
-                ),
-
-                if (hospitalized == true)
-                  _textField(
-                    'Hospitalization Details',
-                    hospitalizationController,
+                  }),
+                  _yesNoQuestion(
+                    'Are you under medical treatment now?',
+                    underTreatment,
+                    (value) {
+                      setState(() {
+                        underTreatment = value;
+                      });
+                    },
                   ),
+                  if (underTreatment == true)
+                    _textField(
+                      'What is the condition being treated?',
+                      treatmentController,
+                      validator: validateRequired,
+                    ),
+                  _yesNoQuestion(
+                    'Have you ever been hospitalized?',
+                    hospitalized,
+                    (value) {
+                      setState(() {
+                        hospitalized = value;
+                      });
+                    },
+                  ),
+                  if (hospitalized == true)
+                    _textField(
+                      'Hospitalization Details',
+                      hospitalizationController,
+                    ),
+                  _yesNoQuestion(
+                    'Have you ever had serious illness or surgical operations?',
+                    seriousIllness,
+                    (value) {
+                      setState(() {
+                        seriousIllness = value;
+                      });
+                    },
+                  ),
+                  if (seriousIllness == true)
+                    _textField(
+                      'What illness or operation?',
+                      illnessController,
+                      validator: validateRequired,
+                    ),
+                  _yesNoQuestion(
+                    'Are you taking any prescription or non-prescription medication?',
+                    takingMedication,
+                    (value) {
+                      setState(() {
+                        takingMedication = value;
 
-                _yesNoQuestion(
-                  'Have you ever had serious illness or surgical operations?',
-                  seriousIllness,
-                  (value) {
+                        if (value == false) {
+                          medicationController.clear();
+                        }
+                      });
+                    },
+                  ),
+                  if (takingMedication == true)
+                    _textField(
+                      'Please specify medication',
+                      medicationController,
+                      validator: validateRequired,
+                    ),
+                  _yesNoQuestion('Do you use tobacco products?', usesTobacco, (
+                    value,
+                  ) {
                     setState(() {
-                      seriousIllness = value;
+                      usesTobacco = value;
                     });
-                  },
-                ),
-
-                if (seriousIllness == true)
-                  _textField(
-                    'What illness or operation?',
-                    illnessController,
-                    validator: validateRequired,
-                  ),
-
-                _yesNoQuestion(
-                  'Are you taking any prescription or non-prescription medication?',
-                  takingMedication,
-                  (value) {
-                    setState(() {
-                      takingMedication = value;
-
-                      if (value == false) {
-                        medicationController.clear();
-                      }
-                    });
-                  },
-                ),
-
-                if (takingMedication == true)
-                  _textField(
-                    'Please specify medication',
-                    medicationController,
-                    validator: validateRequired,
-                  ),
-
-                _yesNoQuestion('Do you use tobacco products?', usesTobacco, (
-                  value,
-                ) {
-                  setState(() {
-                    usesTobacco = value;
-                  });
-                }),
-
-                const Divider(height: 30),
-
-                _subheading('Are you allergic to any of the following?'),
-
-                const SizedBox(height: 8),
-
-                _checkboxList(allergies, selectedAllergies),
-
-                if (selectedAllergies.contains('Others'))
-                  _textField(
-                    'Please specify other allergies',
-                    otherAllergyController,
-                    validator: validateRequired,
-                  ),
-
-                if (gender == 'Female' || gender == 'Other') ...[
+                  }),
                   const Divider(height: 30),
-
-                  _subheading('For Women:'),
-
-                  _checkbox('Breastfeeding', breastfeeding, (value) {
-                    setState(() {
-                      breastfeeding = value ?? false;
-                    });
-                  }),
-
-                  _checkbox('Pregnant', pregnant, (value) {
-                    setState(() {
-                      pregnant = value ?? false;
-                    });
-                  }),
-
-                  _checkbox('On birth control pills', birthControl, (value) {
-                    setState(() {
-                      birthControl = value ?? false;
-                    });
-                  }),
-                ],
-
-                const Divider(height: 30),
-
-                _subheading('Past/Present Illness'),
-
-                _text('Please check if present:', sub: true, size: 11),
-
-                const SizedBox(height: 8),
-
-                _checkboxList(illnesses, selectedIllnesses),
-              ]),
-
-              const SizedBox(height: 20),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _isSaving
-                          ? null
-                          : () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                      ),
-                      child: Text(
-                        'Cancel',
-                        style: GoogleFonts.poppins(fontSize: 12),
+                  _subheading('Are you allergic to any of the following?'),
+                  const SizedBox(height: 8),
+                  _checkboxList(allergies, selectedAllergies),
+                  if (selectedAllergies.contains('Others'))
+                    _textField(
+                      'Please specify other allergies',
+                      otherAllergyController,
+                      validator: validateRequired,
+                    ),
+                  if (gender == 'Female' || gender == 'Other') ...[
+                    const Divider(height: 30),
+                    _subheading('For Women:'),
+                    _checkbox('Breastfeeding', breastfeeding, (value) {
+                      setState(() {
+                        breastfeeding = value ?? false;
+                      });
+                    }),
+                    _checkbox('Pregnant', pregnant, (value) {
+                      setState(() {
+                        pregnant = value ?? false;
+                      });
+                    }),
+                    _checkbox('On birth control pills', birthControl, (value) {
+                      setState(() {
+                        birthControl = value ?? false;
+                      });
+                    }),
+                  ],
+                  const Divider(height: 30),
+                  _subheading('Past/Present Illness'),
+                  _text('Please check if present:', sub: true, size: 11),
+                  const SizedBox(height: 8),
+                  _checkboxList(illnesses, selectedIllnesses),
+                ]),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _isSaving ? null : leavePage,
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: GoogleFonts.poppins(fontSize: 12),
+                        ),
                       ),
                     ),
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _isSaving ? null : _confirmAndSave,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: teal,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: _isSaving ? null : _confirmAndSave,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: teal,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
+                        child: _isSaving
+                            ? const SizedBox(
+                                height: 17,
+                                width: 17,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                'Save Changes',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
-                      child: _isSaving
-                          ? const SizedBox(
-                              height: 17,
-                              width: 17,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : Text(
-                              'Save Changes',
-                              style: GoogleFonts.poppins(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
                     ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 20),
-            ],
+                  ],
+                ),
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
       ),
@@ -796,9 +809,7 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _subheading(label),
-
           const SizedBox(height: 6),
-
           TextFormField(
             controller: controller,
             keyboardType: keyboardType,
@@ -824,9 +835,7 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _subheading(label),
-
           const SizedBox(height: 6),
-
           TextFormField(
             initialValue: value,
             readOnly: true,
@@ -860,9 +869,7 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _subheading(label),
-
           const SizedBox(height: 6),
-
           DropdownButtonFormField<String>(
             initialValue: value,
             isExpanded: true,
@@ -896,7 +903,6 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _subheading(question),
-
           RadioGroup<bool>(
             groupValue: value,
             onChanged: onChanged,
@@ -911,7 +917,6 @@ class _EditPatientScreenState extends State<EditPatientScreen> {
                     title: _text('Yes', size: 11),
                   ),
                 ),
-
                 Expanded(
                   child: RadioListTile<bool>(
                     value: false,

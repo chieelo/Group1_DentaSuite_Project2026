@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dentasuite/config/app_config.dart';
 import 'package:dentasuite/model/user.dart';
+import 'package:dentasuite/service/session_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dentasuite/service/api_client.dart';
 
@@ -60,6 +61,9 @@ class LoginService {
     if (loginUser.userLevel < 0 || loginUser.userLevel > 3) {
       throw Exception('Your account has an invalid user role.');
     }
+
+    // Save the raw user data so the user stays logged in after refresh/restart.
+    await SessionService.save(userData);
 
     return loginUser;
   }

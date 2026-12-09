@@ -7,17 +7,19 @@ import 'package:dentasuite/service/api_client.dart';
 import '../model/procedure.dart';
 
 class ProcedureService {
-static const String _baseUrl = AppConfig.proceduresUrl;
+  static const String _baseUrl = AppConfig.proceduresUrl;
 
   static const Map<String, String> _headers = {
     'Accept': 'application/json',
     'Content-Type': 'application/json',
   };
 
+  /// IDs are stored as strings in the database (e.g. "2"), so send them as strings.
+  String _idValue(String id) => id.trim();
+
   Uri _itemUrl(String id) {
-    return Uri.parse(_baseUrl).replace(
-      queryParameters: {'procedure_id': id.trim()},
-    );
+    return Uri.parse(_baseUrl)
+        .replace(queryParameters: {'procedure_id': _idValue(id)});
   }
 
   Future<List<Procedure>> getProcedures() async {
@@ -32,24 +34,23 @@ static const String _baseUrl = AppConfig.proceduresUrl;
     dynamic data = decoded;
 
     if (decoded is Map) {
-      data = decoded['procedures'] ??
-          decoded['data'] ??
-          decoded['records'];
+      data = decoded['procedures'] ?? decoded['data'] ?? decoded['records'];
     }
 
     if (data is! List) {
       throw Exception('Invalid procedures list response.');
     }
 
-    return data.map((item) {
-      if (item is! Map) {
-        throw Exception('Invalid procedure record.');
-      }
-
-      return Procedure.fromJson(
-        Map<String, dynamic>.from(item),
-      );
-    }).toList();
+    return data
+        .where((item) => item is Map)
+        .map((item) => Procedure.fromJson(Map<String, dynamic>.from(item)))
+        // Skip the backend's auto-increment counter row and empty records.
+        .where(
+          (p) =>
+              p.procedureId.toUpperCase() != 'COUNTER' &&
+              p.procedureName.isNotEmpty,
+        )
+        .toList();
   }
 
   Future<Map<String, dynamic>> createProcedure(
@@ -74,12 +75,9 @@ static const String _baseUrl = AppConfig.proceduresUrl;
     _requireId(id);
 
     final response = await apiClient.patch(
-      _itemUrl(id),
+      Uri.parse(_baseUrl),
       headers: _headers,
-      body: jsonEncode({
-        ...requestBody,
-        'procedure_id': id.trim(),
-      }),
+      body: jsonEncode({'procedure_id': _idValue(id), 'updates': requestBody}),
     );
 
     final decoded = _decode(response);
@@ -94,9 +92,7 @@ static const String _baseUrl = AppConfig.proceduresUrl;
     final response = await apiClient.delete(
       _itemUrl(id),
       headers: _headers,
-      body: jsonEncode({
-        'procedure_id': id.trim(),
-      }),
+      body: jsonEncode({'procedure_id': _idValue(id)}),
     );
 
     final decoded = _decode(response);
@@ -131,27 +127,19 @@ static const String _baseUrl = AppConfig.proceduresUrl;
     return {};
   }
 
-  void _checkResponse(
-    http.Response response,
-    dynamic decoded,
-    String action,
-  ) {
+  void _checkResponse(http.Response response, dynamic decoded, String action) {
     String? message;
 
     if (decoded is Map) {
       message = decoded['message']?.toString();
 
-      if (decoded['ok'] == false ||
-          decoded['success'] == false) {
+      if (decoded['ok'] == false || decoded['success'] == false) {
         throw Exception(message ?? 'Unable to $action.');
       }
     }
 
-    if (response.statusCode < 200 ||
-        response.statusCode >= 300) {
-      throw Exception(
-        message ?? 'Unable to $action (${response.statusCode}).',
-      );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(message ?? 'Unable to $action (${response.statusCode}).');
     }
   }
 }

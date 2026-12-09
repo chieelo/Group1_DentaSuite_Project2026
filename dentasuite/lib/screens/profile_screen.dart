@@ -1,5 +1,6 @@
 import 'package:dentasuite/screens/change_password_screen.dart';
 import 'package:dentasuite/screens/personal_information_screen.dart';
+import 'package:dentasuite/service/session_service.dart';
 import 'package:dentasuite/widgets/shared_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:dentasuite/model/user.dart';
@@ -129,9 +130,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       },
     );
 
-    if (shouldLogout == true && mounted) {
-      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
-    }
+    if (shouldLogout != true) return;
+
+    // Clear the saved session so the user won't be auto-logged in on refresh.
+    await SessionService.clear();
+
+    if (!mounted) return;
+
+    Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
   }
 
   void _showAboutDentaSuite() {

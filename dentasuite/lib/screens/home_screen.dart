@@ -1,3 +1,4 @@
+import 'package:dentasuite/service/session_service.dart';
 import 'package:dentasuite/widgets/app_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -44,14 +45,52 @@ class NavItem {
 
 class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
   int selectedIndex = 0;
+  bool _restoringTab = true;
 
   final GlobalKey<DashboardScreenState> _dashboardKey =
       GlobalKey<DashboardScreenState>();
 
+  @override
+  void initState() {
+    super.initState();
+    _restoreTab();
+  }
+
+  Future<void> _restoreTab() async {
+    final label = await SessionService.loadTab();
+
+    if (!mounted) return;
+
+    final index = label == null
+        ? -1
+        : navigationItems.indexWhere((item) => item.label == label);
+
+    setState(() {
+      selectedIndex = index == -1 ? 0 : index;
+      _restoringTab = false;
+    });
+  }
+
+  void _selectTab(int index) {
+    final items = navigationItems;
+
+    if (index < 0 || index >= items.length) return;
+
+    if (index == 0 && selectedIndex != 0) {
+      _dashboardKey.currentState?.reload();
+    }
+
+    setState(() {
+      selectedIndex = index;
+    });
+
+    SessionService.saveTab(items[index].label);
+  }
+
   void _goTo(String label) {
     final index = navigationItems.indexWhere((item) => item.label == label);
     if (index != -1) {
-      setState(() => selectedIndex = index);
+      _selectTab(index);
     }
   }
 
@@ -115,6 +154,14 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+
+    if (_restoringTab) {
+      return Scaffold(
+        backgroundColor: p.bg,
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
     final items = navigationItems;
 
     final safeIndex = selectedIndex.clamp(0, items.length - 1);
@@ -161,14 +208,7 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
         child: NavigationBar(
           selectedIndex: safeIndex,
 
-          onDestinationSelected: (index) {
-            if (index == 0 && selectedIndex != 0) {
-              _dashboardKey.currentState?.reload();
-            }
-            setState(() {
-              selectedIndex = index;
-            });
-          },
+          onDestinationSelected: _selectTab,
 
           destinations: items.map((item) {
             return NavigationDestination(
