@@ -32,4 +32,8 @@ class Permissions {
   bool get canManageAppointments => user.isAssistant;
 
   bool get canManageAccounts => user.isAdmin;
+    
+  bool get canViewProcedures => true;
+
+  bool get canManageProcedures => user.isAdmin;
 }

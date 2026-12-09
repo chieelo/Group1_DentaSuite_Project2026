@@ -88,7 +88,7 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
         label: 'Treatments',
         icon: Icons.medical_services_outlined,
         selectedIcon: Icons.medical_services_rounded,
-        page: const TreatmentsScreen(),
+        page: TreatmentsScreen(user: user),
       ),
 
       if (user.isAdmin)
