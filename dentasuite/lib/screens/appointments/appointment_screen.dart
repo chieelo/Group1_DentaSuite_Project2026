@@ -1,4 +1,3 @@
-
 import 'package:dentasuite/config/permissions.dart';
 import 'package:dentasuite/model/appointment.dart';
 import 'package:dentasuite/model/user.dart';
@@ -14,14 +13,10 @@ import 'package:table_calendar/table_calendar.dart';
 class AppointmentScreen extends StatefulWidget {
   final AppUser user;
 
-  const AppointmentScreen({
-    super.key,
-    required this.user,
-  });
+  const AppointmentScreen({super.key, required this.user});
 
   @override
-  State<AppointmentScreen> createState() =>
-      _AppointmentScreenState();
+  State<AppointmentScreen> createState() => _AppointmentScreenState();
 }
 
 class _AppointmentScreenState extends State<AppointmentScreen> {
@@ -46,7 +41,6 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     loadAppointments();
   }
 
-  // GET APPOINTMENTS
   Future<void> loadAppointments() async {
     if (!mounted) return;
 
@@ -76,26 +70,19 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     }
   }
 
-  // FILTER APPOINTMENTS BY SELECTED DATE
   List<Appointment> getAppointmentsForDay(DateTime day) {
     final result = appointments.where((appointment) {
-      return isSameDay(
-        appointment.appointmentDate,
-        day,
-      );
+      return isSameDay(appointment.appointmentDate, day);
     }).toList();
 
-    // Sort appointments by time.
     result.sort((a, b) {
-      return _timeToMinutes(a.appointmentTime).compareTo(
-        _timeToMinutes(b.appointmentTime),
-      );
+      return _timeToMinutes(a.appointmentTime)
+          .compareTo(_timeToMinutes(b.appointmentTime));
     });
 
     return result;
   }
 
-  // Convert different time formats into minutes for sorting.
   int _timeToMinutes(String time) {
     final formats = [
       DateFormat('HH:mm:ss'),
@@ -114,14 +101,9 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     return 0;
   }
 
-  // CREATE APPOINTMENT
-  Future<void> addAppointment(
-    Map<String, dynamic> data,
-  ) async {
+  Future<void> addAppointment(Map<String, dynamic> data) async {
     if (!permissions.canAddAppointments) {
-      throw Exception(
-        'You are not authorized to add appointments.',
-      );
+      throw Exception('You are not authorized to add appointments.');
     }
 
     await service.createAppointment(
@@ -146,15 +128,12 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     );
   }
 
-  // UPDATE APPOINTMENT
   Future<void> editAppointment(
     Appointment appointment,
     Map<String, dynamic> data,
   ) async {
     if (!permissions.canUpdateAppointments) {
-      throw Exception(
-        'You are not authorized to edit appointments.',
-      );
+      throw Exception('You are not authorized to edit appointments.');
     }
 
     await service.updateAppointment(
@@ -174,7 +153,6 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     );
   }
 
-  // DELETE APPOINTMENT
   Future<void> removeAppointment(String id) async {
     if (!permissions.canDeleteAppointments) {
       return;
@@ -205,29 +183,22 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     }
   }
 
-  // OPEN ADD / EDIT FORM
-  Future<void> openAppointmentForm({
-    Appointment? appointment,
-  }) async {
+  Future<void> openAppointmentForm({Appointment? appointment}) async {
     if (!permissions.canManageAppointments) return;
 
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      enableDrag: false,
       backgroundColor: context.pal.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
         return AppointmentForm(
           appointment: appointment,
           initialDate: selectedDay,
-
-          // Pass existing appointments for conflict checking.
           appointments: appointments,
-
           onSubmit: (data) async {
             if (appointment == null) {
               await addAppointment(data);
@@ -240,7 +211,6 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     );
   }
 
-  // DELETE CONFIRMATION
   void confirmDelete(Appointment appointment) {
     if (!permissions.canDeleteAppointments) return;
 
@@ -266,10 +236,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
 
                 await removeAppointment(appointment.aId);
               },
-              child: const Text(
-                'Delete',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Delete', style: TextStyle(color: Colors.red)),
             ),
           ],
         );
@@ -281,13 +248,10 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   Widget build(BuildContext context) {
     final p = context.pal;
 
-    final selectedAppointments =
-        getAppointmentsForDay(selectedDay);
+    final selectedAppointments = getAppointmentsForDay(selectedDay);
 
     return Scaffold(
       backgroundColor: p.bg,
-
-      // NEW APPOINTMENT BUTTON: ASSISTANT ONLY
       floatingActionButton: permissions.canAddAppointments
           ? FloatingActionButton.extended(
               backgroundColor: p.accent,
@@ -299,214 +263,145 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
               label: const Text('New Appointment'),
             )
           : null,
-
       body: RefreshIndicator(
         onRefresh: loadAppointments,
         child: isLoading
-            ? const Center(
-                child: CircularProgressIndicator(),
-              )
+            ? const Center(child: CircularProgressIndicator())
             : errorMessage != null
-                ? ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  const SizedBox(height: 100),
+                  emptyMessage(
+                    'Unable to load appointments.\n'
+                    'Please try again.',
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: ts(context, 11, color: Colors.red),
+                    ),
+                  ),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: loadAppointments,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
+                  ),
+                ],
+              )
+            : ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const SizedBox(height: 100),
-                      emptyMessage(
-                        'Unable to load appointments.\n'
-                        'Please try again.',
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                        ),
-                        child: Text(
-                          errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: ts(
-                            context,
-                            11,
-                            color: Colors.red,
-                          ),
-                        ),
-                      ),
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: loadAppointments,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Retry'),
-                        ),
-                      ),
-                    ],
-                  )
-                : ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      // HEADER
-                      Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.spaceBetween,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Appointment Schedule',
-                                style: ts(
-                                  context,
-                                  19,
-                                  weight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                'Manage and view clinic schedules',
-                                style: ts(
-                                  context,
-                                  11,
-                                  sub: true,
-                                ),
-                              ),
-                            ],
+                          Text(
+                            'Appointment Schedule',
+                            style: ts(context, 19, weight: FontWeight.w700),
                           ),
-                          IconButton(
-                            onPressed: loadAppointments,
-                            icon: Icon(
-                              Icons.refresh_rounded,
-                              color: p.textMain,
-                            ),
+                          Text(
+                            'Manage and view clinic schedules',
+                            style: ts(context, 11, sub: true),
                           ),
                         ],
                       ),
-
-                      const SizedBox(height: 18),
-
-                      // SUMMARY CARDS
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _summaryCard(
-                              'Total',
-                              '${appointments.length}',
-                              Icons.calendar_month_rounded,
-                              const Color(0xFF3B82F6),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _summaryCard(
-                              'Today',
-                              '${getAppointmentsForDay(DateTime.now()).length}',
-                              Icons.today_rounded,
-                              teal,
-                            ),
-                          ),
-                        ],
+                      IconButton(
+                        onPressed: loadAppointments,
+                        icon: Icon(Icons.refresh_rounded, color: p.textMain),
                       ),
-
-                      const SizedBox(height: 18),
-
-                      // CALENDAR
-                      AppointmentCalendar(
-                        focusedDay: focusedDay,
-                        selectedDay: selectedDay,
-                        appointments: appointments,
-                        onDaySelected: (selected, focused) {
-                          setState(() {
-                            selectedDay = selected;
-                            focusedDay = focused;
-                          });
-                        },
-                        onPageChanged: (focused) {
-                          focusedDay = focused;
-                        },
-                      ),
-
-                      const SizedBox(height: 22),
-
-                      // SELECTED DATE
-                      sectionTitle(
-                        DateFormat(
-                          'EEEE, MMMM dd, yyyy',
-                        ).format(selectedDay),
-                        subtitle:
-                            '${selectedAppointments.length} appointment(s) scheduled',
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      // APPOINTMENT LIST
-                      if (selectedAppointments.isEmpty)
-                        appCard(
-                          child: emptyMessage(
-                            'No appointments scheduled for this date.',
-                          ),
-                        )
-                      else
-                        ...selectedAppointments.map(
-                          (appointment) {
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: 12,
-                              ),
-                              child: AppointmentCard(
-                                appointment: appointment,
-                                canManage:
-                                    permissions.canManageAppointments,
-                                onEdit: () {
-                                  openAppointmentForm(
-                                    appointment: appointment,
-                                  );
-                                },
-                                onDelete: () {
-                                  confirmDelete(appointment);
-                                },
-                              ),
-                            );
-                          },
-                        ),
-
-                      const SizedBox(height: 90),
                     ],
                   ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _summaryCard(
+                          'Total',
+                          '${appointments.length}',
+                          Icons.calendar_month_rounded,
+                          const Color(0xFF3B82F6),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _summaryCard(
+                          'Today',
+                          '${getAppointmentsForDay(DateTime.now()).length}',
+                          Icons.today_rounded,
+                          teal,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  AppointmentCalendar(
+                    focusedDay: focusedDay,
+                    selectedDay: selectedDay,
+                    appointments: appointments,
+                    onDaySelected: (selected, focused) {
+                      setState(() {
+                        selectedDay = selected;
+                        focusedDay = focused;
+                      });
+                    },
+                    onPageChanged: (focused) {
+                      focusedDay = focused;
+                    },
+                  ),
+                  const SizedBox(height: 22),
+                  sectionTitle(
+                    DateFormat('EEEE, MMMM dd, yyyy').format(selectedDay),
+                    subtitle:
+                        '${selectedAppointments.length} appointment(s) scheduled',
+                  ),
+                  const SizedBox(height: 14),
+                  if (selectedAppointments.isEmpty)
+                    appCard(
+                      child: emptyMessage(
+                        'No appointments scheduled for this date.',
+                      ),
+                    )
+                  else
+                    ...selectedAppointments.map((appointment) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: AppointmentCard(
+                          appointment: appointment,
+                          canManage: permissions.canManageAppointments,
+                          onEdit: () {
+                            openAppointmentForm(appointment: appointment);
+                          },
+                          onDelete: () {
+                            confirmDelete(appointment);
+                          },
+                        ),
+                      );
+                    }),
+                  const SizedBox(height: 90),
+                ],
+              ),
       ),
     );
   }
 
-  // SUMMARY CARD
-  Widget _summaryCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
+  Widget _summaryCard(String title, String value, IconData icon, Color color) {
     return appCard(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          iconBubble(
-            icon,
-            color,
-            size: 38,
-          ),
+          iconBubble(icon, color, size: 38),
           const SizedBox(height: 12),
-          Text(
-            value,
-            style: ts(
-              context,
-              23,
-              weight: FontWeight.w700,
-            ),
-          ),
-          Text(
-            title,
-            style: ts(
-              context,
-              11,
-              sub: true,
-            ),
-          ),
+          Text(value, style: ts(context, 23, weight: FontWeight.w700)),
+          Text(title, style: ts(context, 11, sub: true)),
         ],
       ),
     );

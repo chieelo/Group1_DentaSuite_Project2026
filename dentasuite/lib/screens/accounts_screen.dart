@@ -1,3 +1,5 @@
+import 'package:dentasuite/service/unsaved_changes.dart';
+import 'package:dentasuite/widgets/unsaved_changes_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dentasuite/model/staff.dart';
@@ -88,6 +90,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
   }
 
   void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
@@ -117,207 +121,296 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final formKey = GlobalKey<FormState>();
 
     int selectedRole = account?.userLevel ?? 2;
+    bool isSaving = false;
+    Future<bool> Function()? saveAction;
 
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        bool isSaving = false;
+    final initialSnapshot = [
+      firstNameController.text,
+      lastNameController.text,
+      usernameController.text,
+      passwordController.text,
+      emailController.text,
+      contactController.text,
+      selectedRole,
+    ].join('|');
 
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Theme.of(context).cardColor,
-              title: Text(
-                isEditing ? 'Edit Account' : 'Add Account',
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
-              ),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _dialogField(firstNameController, 'First Name'),
-                      const SizedBox(height: 12),
-                      _dialogField(lastNameController, 'Last Name'),
-                      const SizedBox(height: 12),
-                      _dialogField(
-                        usernameController,
-                        'Username',
-                        enabled: !isEditing,
-                      ),
+    bool isDirty() =>
+        [
+          firstNameController.text,
+          lastNameController.text,
+          usernameController.text,
+          passwordController.text,
+          emailController.text,
+          contactController.text,
+          selectedRole,
+        ].join('|') !=
+        initialSnapshot;
 
-                      if (!isEditing) ...[
-                        const SizedBox(height: 12),
-                        _dialogField(
-                          passwordController,
-                          'Password',
-                          obscureText: true,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Password is required.';
-                            }
-
-                            if (value.length < 8) {
-                              return 'Password must be at least 8 characters.';
-                            }
-
-                            return null;
-                          },
-                        ),
-                      ],
-
-                      const SizedBox(height: 12),
-                      _dialogField(
-                        emailController,
-                        'Email Address',
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Email is required.';
-                          }
-
-                          if (!value.contains('@') || !value.contains('.')) {
-                            return 'Enter a valid email address.';
-                          }
-
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      _dialogField(
-                        contactController,
-                        'Contact Number',
-                        keyboardType: TextInputType.phone,
-                      ),
-                      const SizedBox(height: 12),
-
-                      if (!isEditing)
-                        DropdownButtonFormField<int>(
-                          initialValue: selectedRole,
-                          decoration: const InputDecoration(
-                            labelText: 'Account Role',
-                            border: OutlineInputBorder(),
-                          ),
-                          items: const [
-                            DropdownMenuItem(value: 0, child: Text('Admin')),
-                            DropdownMenuItem(value: 1, child: Text('Dentist')),
-                            DropdownMenuItem(
-                              value: 2,
-                              child: Text('Assistant'),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) {
-                              setDialogState(() {
-                                selectedRole = value;
-                              });
-                            }
-                          },
-                        )
-                      else
-                        InputDecorator(
-                          decoration: const InputDecoration(
-                            labelText: 'Account Role',
-                            border: OutlineInputBorder(),
-                          ),
-                          child: Text(account.role),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: isSaving
-                      ? null
-                      : () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0D203B),
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: isSaving
-                      ? null
-                      : () async {
-                          if (!formKey.currentState!.validate()) {
-                            return;
-                          }
-
-                          setDialogState(() {
-                            isSaving = true;
-                          });
-
-                          try {
-                            if (isEditing) {
-                              await _staffService.updateStaff(
-                                id: account.id,
-                                firstName: firstNameController.text,
-                                lastName: lastNameController.text,
-                                email: emailController.text,
-                                contactNumber: contactController.text,
-                              );
-                            } else {
-                              await _staffService.createStaff(
-                                username: usernameController.text,
-                                password: passwordController.text,
-                                firstName: firstNameController.text,
-                                lastName: lastNameController.text,
-                                email: emailController.text,
-                                contactNumber: contactController.text,
-                                userLevel: selectedRole,
-                                status: true,
-                              );
-                            }
-
-                            if (!mounted) return;
-
-                            Navigator.pop(dialogContext);
-
-                            _showMessage(
-                              isEditing
-                                  ? 'Staff account updated successfully.'
-                                  : 'Staff account created successfully.',
-                            );
-
-                            await _fetchStaff(searchController.text);
-                          } catch (e) {
-                            setDialogState(() {
-                              isSaving = false;
-                            });
-
-                            _showMessage(
-                              e.toString().replaceFirst('Exception: ', ''),
-                              isError: true,
-                            );
-                          }
-                        },
-                  child: isSaving
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(isEditing ? 'Save Changes' : 'Add Account'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    void syncUnsaved() => UnsavedChanges.mark(
+      formKey,
+      isDirty(),
+      onSave: () async => await saveAction?.call() ?? false,
     );
 
-    firstNameController.dispose();
-    lastNameController.dispose();
-    usernameController.dispose();
-    passwordController.dispose();
-    emailController.dispose();
-    contactController.dispose();
+    final controllers = [
+      firstNameController,
+      lastNameController,
+      usernameController,
+      passwordController,
+      emailController,
+      contactController,
+    ];
+
+    for (final controller in controllers) {
+      controller.addListener(syncUnsaved);
+    }
+
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              Future<bool> submit() async {
+                if (!formKey.currentState!.validate()) {
+                  return false;
+                }
+
+                setDialogState(() {
+                  isSaving = true;
+                });
+
+                try {
+                  if (isEditing) {
+                    await _staffService.updateStaff(
+                      id: account.id,
+                      firstName: firstNameController.text,
+                      lastName: lastNameController.text,
+                      email: emailController.text,
+                      contactNumber: contactController.text,
+                    );
+                  } else {
+                    await _staffService.createStaff(
+                      username: usernameController.text,
+                      password: passwordController.text,
+                      firstName: firstNameController.text,
+                      lastName: lastNameController.text,
+                      email: emailController.text,
+                      contactNumber: contactController.text,
+                      userLevel: selectedRole,
+                      status: true,
+                    );
+                  }
+
+                  UnsavedChanges.mark(formKey, false);
+
+                  if (dialogContext.mounted) {
+                    Navigator.pop(dialogContext);
+                  }
+
+                  _showMessage(
+                    isEditing
+                        ? 'Staff account updated successfully.'
+                        : 'Staff account created successfully.',
+                  );
+
+                  if (mounted) {
+                    await _fetchStaff(searchController.text);
+                  }
+
+                  return true;
+                } catch (e) {
+                  if (dialogContext.mounted) {
+                    setDialogState(() {
+                      isSaving = false;
+                    });
+                  }
+
+                  _showMessage(
+                    e.toString().replaceFirst('Exception: ', ''),
+                    isError: true,
+                  );
+
+                  return false;
+                }
+              }
+
+              saveAction = submit;
+
+              Future<void> attemptClose() async {
+                if (isSaving) return;
+
+                if (!isDirty()) {
+                  Navigator.pop(dialogContext);
+                  return;
+                }
+
+                final action = await showUnsavedChangesDialog(dialogContext);
+
+                if (!dialogContext.mounted) return;
+
+                switch (action) {
+                  case UnsavedAction.discard:
+                    UnsavedChanges.mark(formKey, false);
+                    Navigator.pop(dialogContext);
+                  case UnsavedAction.save:
+                    await submit();
+                  case UnsavedAction.cancel:
+                    break;
+                }
+              }
+
+              return PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, result) {
+                  if (didPop) return;
+                  attemptClose();
+                },
+                child: AlertDialog(
+                  backgroundColor: Theme.of(context).cardColor,
+                  title: Text(
+                    isEditing ? 'Edit Account' : 'Add Account',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
+                  ),
+                  content: SingleChildScrollView(
+                    child: Form(
+                      key: formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _dialogField(firstNameController, 'First Name'),
+                          const SizedBox(height: 12),
+                          _dialogField(lastNameController, 'Last Name'),
+                          const SizedBox(height: 12),
+                          _dialogField(
+                            usernameController,
+                            'Username',
+                            enabled: !isEditing,
+                          ),
+                          if (!isEditing) ...[
+                            const SizedBox(height: 12),
+                            _dialogField(
+                              passwordController,
+                              'Password',
+                              obscureText: true,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Password is required.';
+                                }
+
+                                if (value.length < 8) {
+                                  return 'Password must be at least 8 characters.';
+                                }
+
+                                return null;
+                              },
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          _dialogField(
+                            emailController,
+                            'Email Address',
+                            keyboardType: TextInputType.emailAddress,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Email is required.';
+                              }
+
+                              if (!value.contains('@') ||
+                                  !value.contains('.')) {
+                                return 'Enter a valid email address.';
+                              }
+
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          _dialogField(
+                            contactController,
+                            'Contact Number',
+                            keyboardType: TextInputType.phone,
+                          ),
+                          const SizedBox(height: 12),
+                          if (!isEditing)
+                            DropdownButtonFormField<int>(
+                              initialValue: selectedRole,
+                              decoration: const InputDecoration(
+                                labelText: 'Account Role',
+                                border: OutlineInputBorder(),
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 0,
+                                  child: Text('Admin'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 1,
+                                  child: Text('Dentist'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 2,
+                                  child: Text('Assistant'),
+                                ),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) {
+                                  setDialogState(() {
+                                    selectedRole = value;
+                                  });
+                                  syncUnsaved();
+                                }
+                              },
+                            )
+                          else
+                            InputDecorator(
+                              decoration: const InputDecoration(
+                                labelText: 'Account Role',
+                                border: OutlineInputBorder(),
+                              ),
+                              child: Text(account.role),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: isSaving ? null : attemptClose,
+                      child: const Text('Cancel'),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0D203B),
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: isSaving ? null : submit,
+                      child: isSaving
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(isEditing ? 'Save Changes' : 'Add Account'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      UnsavedChanges.mark(formKey, false);
+
+      for (final controller in controllers) {
+        controller.removeListener(syncUnsaved);
+        controller.dispose();
+      }
+    }
   }
 
   Widget _dialogField(
@@ -423,8 +516,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 style: GoogleFonts.poppins(fontSize: 12, color: mutedColor),
               ),
               const SizedBox(height: 20),
-
-              // Search
               TextField(
                 controller: searchController,
                 onChanged: (value) => _fetchStaff(value),
@@ -449,7 +540,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
@@ -470,7 +560,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -489,7 +578,6 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-
               Expanded(
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())

@@ -1,4 +1,4 @@
-
+import 'package:dentasuite/widgets/unsaved_changes_guard.dart';
 import 'package:flutter/material.dart';
 
 import '../model/procedure.dart';
@@ -7,20 +7,15 @@ import '../service/procedure_service.dart';
 class ProceduresSection extends StatefulWidget {
   final bool canManage;
 
-  const ProceduresSection({
-    super.key,
-    required this.canManage,
-  });
+  const ProceduresSection({super.key, required this.canManage});
 
   @override
-  State<ProceduresSection> createState() =>
-      _ProceduresSectionState();
+  State<ProceduresSection> createState() => _ProceduresSectionState();
 }
 
 class _ProceduresSectionState extends State<ProceduresSection> {
   final ProcedureService _service = ProcedureService();
-  final TextEditingController _searchController =
-      TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   List<Procedure> _procedures = [];
   bool _loading = true;
@@ -50,10 +45,11 @@ class _ProceduresSectionState extends State<ProceduresSection> {
 
       if (!mounted) return;
 
-      records.sort((a, b) =>
-          a.procedureName.toLowerCase().compareTo(
-                b.procedureName.toLowerCase(),
-              ));
+      records.sort(
+        (a, b) => a.procedureName.toLowerCase().compareTo(
+          b.procedureName.toLowerCase(),
+        ),
+      );
 
       setState(() {
         _procedures = records;
@@ -75,198 +71,35 @@ class _ProceduresSectionState extends State<ProceduresSection> {
     if (query.isEmpty) return _procedures;
 
     return _procedures.where((procedure) {
-      return procedure.procedureName
-              .toLowerCase()
-              .contains(query) ||
+      return procedure.procedureName.toLowerCase().contains(query) ||
           procedure.description.toLowerCase().contains(query);
     }).toList();
   }
 
-  Future<void> _showProcedureForm({
-    Procedure? procedure,
-  }) async {
-    final editing = procedure != null;
-    final formKey = GlobalKey<FormState>();
-
-    final nameController = TextEditingController(
-      text: procedure?.procedureName ?? '',
+  Future<void> _showProcedureForm({Procedure? procedure}) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) =>
+          _ProcedureFormDialog(procedure: procedure, service: _service),
     );
 
-    final descriptionController = TextEditingController(
-      text: procedure?.description ?? '',
+    if (saved != true || !mounted) return;
+
+    await _loadProcedures();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          procedure != null
+              ? 'Procedure updated successfully.'
+              : 'Procedure added successfully.',
+        ),
+        backgroundColor: Colors.green,
+      ),
     );
-
-    String status = procedure?.status ?? 'Active';
-    bool saving = false;
-
-    try {
-      await showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (context, setDialogState) {
-              return AlertDialog(
-                title: Text(
-                  editing ? 'Edit Procedure' : 'Add Procedure',
-                ),
-                content: SizedBox(
-                  width: 400,
-                  child: Form(
-                    key: formKey,
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextFormField(
-                            controller: nameController,
-                            decoration: const InputDecoration(
-                              labelText: 'Procedure Name',
-                              hintText: 'e.g. Dental Cleaning',
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (value) {
-                              if (value == null ||
-                                  value.trim().isEmpty) {
-                                return 'Please enter a procedure name.';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 15),
-                          TextFormField(
-                            controller: descriptionController,
-                            maxLines: 3,
-                            decoration: const InputDecoration(
-                              labelText: 'Description',
-                              hintText: 'Enter procedure details...',
-                              border: OutlineInputBorder(),
-                              alignLabelWithHint: true,
-                            ),
-                          ),
-                          const SizedBox(height: 15),
-                          DropdownButtonFormField<String>(
-                            initialValue: status,
-                            decoration: const InputDecoration(
-                              labelText: 'Status',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: const [
-                              DropdownMenuItem(
-                                value: 'Active',
-                                child: Text('Active'),
-                              ),
-                              DropdownMenuItem(
-                                value: 'Inactive',
-                                child: Text('Inactive'),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              if (value == null) return;
-                              setDialogState(() {
-                                status = value;
-                              });
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: saving
-                        ? null
-                        : () => Navigator.pop(dialogContext),
-                    child: const Text('Cancel'),
-                  ),
-                  ElevatedButton(
-                    onPressed: saving
-                        ? null
-                        : () async {
-                            if (!formKey.currentState!.validate()) {
-                              return;
-                            }
-
-                            setDialogState(() {
-                              saving = true;
-                            });
-
-                            final body = {
-                              'procedure_name':
-                                  nameController.text.trim(),
-                              'description':
-                                  descriptionController.text.trim(),
-                              'status': status,
-                            };
-
-                            try {
-                              if (editing) {
-                                await _service.updateProcedure(
-                                  procedure.procedureId,
-                                  body,
-                                );
-                              } else {
-                                await _service.createProcedure(body);
-                              }
-
-                              if (!dialogContext.mounted) return;
-
-                              Navigator.pop(dialogContext);
-
-                              await _loadProcedures();
-
-                              if (!mounted) return;
-
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    editing
-                                        ? 'Procedure updated successfully.'
-                                        : 'Procedure added successfully.',
-                                  ),
-                                  backgroundColor: Colors.green,
-                                ),
-                              );
-                            } catch (e) {
-                              if (!dialogContext.mounted) return;
-
-                              setDialogState(() {
-                                saving = false;
-                              });
-
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Unable to save procedure: $e',
-                                  ),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          },
-                    child: saving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Text(editing ? 'Update' : 'Save'),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      );
-    } finally {
-      nameController.dispose();
-      descriptionController.dispose();
-    }
   }
 
   Future<void> _deleteProcedure(Procedure procedure) async {
@@ -282,8 +115,7 @@ class _ProceduresSectionState extends State<ProceduresSection> {
           ),
           actions: [
             TextButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, false),
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancel'),
             ),
             ElevatedButton(
@@ -291,8 +123,7 @@ class _ProceduresSectionState extends State<ProceduresSection> {
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
               ),
-              onPressed: () =>
-                  Navigator.pop(dialogContext, true),
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Delete'),
             ),
           ],
@@ -360,10 +191,7 @@ class _ProceduresSectionState extends State<ProceduresSection> {
                     const SizedBox(height: 5),
                     Text(
                       procedure.description,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey,
-                      ),
+                      style: const TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                   ],
                   const SizedBox(height: 8),
@@ -400,16 +228,10 @@ class _ProceduresSectionState extends State<ProceduresSection> {
                   }
                 },
                 itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Text('Edit'),
-                  ),
+                  PopupMenuItem(value: 'edit', child: Text('Edit')),
                   PopupMenuItem(
                     value: 'delete',
-                    child: Text(
-                      'Delete',
-                      style: TextStyle(color: Colors.red),
-                    ),
+                    child: Text('Delete', style: TextStyle(color: Colors.red)),
                   ),
                 ],
               ),
@@ -445,10 +267,7 @@ class _ProceduresSectionState extends State<ProceduresSection> {
                     SizedBox(height: 4),
                     Text(
                       'Manage the clinic procedure list.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey,
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                   ],
                 ),
@@ -490,9 +309,7 @@ class _ProceduresSectionState extends State<ProceduresSection> {
           if (_loading)
             const Padding(
               padding: EdgeInsets.all(40),
-              child: Center(
-                child: CircularProgressIndicator(),
-              ),
+              child: Center(child: CircularProgressIndicator()),
             )
           else if (_error != null)
             Center(
@@ -510,12 +327,203 @@ class _ProceduresSectionState extends State<ProceduresSection> {
           else if (procedures.isEmpty)
             const Padding(
               padding: EdgeInsets.all(40),
-              child: Center(
-                child: Text('No procedures found.'),
-              ),
+              child: Center(child: Text('No procedures found.')),
             )
           else
             ...procedures.map(_buildProcedureCard),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProcedureFormDialog extends StatefulWidget {
+  final Procedure? procedure;
+  final ProcedureService service;
+
+  const _ProcedureFormDialog({this.procedure, required this.service});
+
+  @override
+  State<_ProcedureFormDialog> createState() => _ProcedureFormDialogState();
+}
+
+class _ProcedureFormDialogState extends State<_ProcedureFormDialog>
+    with UnsavedChangesGuard<_ProcedureFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+
+  late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
+  late String _status;
+
+  bool _saving = false;
+
+  bool get _editing => widget.procedure != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _nameController = TextEditingController(
+      text: widget.procedure?.procedureName ?? '',
+    );
+    _descriptionController = TextEditingController(
+      text: widget.procedure?.description ?? '',
+    );
+    _status = widget.procedure?.status ?? 'Active';
+
+    if (_status != 'Active' && _status != 'Inactive') {
+      _status = 'Active';
+    }
+
+    watchControllers([_nameController, _descriptionController]);
+    captureInitialSnapshot();
+  }
+
+  @override
+  String get formSnapshot => [
+    _nameController.text.trim(),
+    _descriptionController.text.trim(),
+    _status,
+  ].join('|');
+
+  @override
+  Future<bool> saveFromUnsavedPrompt() => _submit();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _submit() async {
+    if (_saving) return false;
+
+    if (!_formKey.currentState!.validate()) {
+      return false;
+    }
+
+    setState(() {
+      _saving = true;
+    });
+
+    final body = {
+      'procedure_name': _nameController.text.trim(),
+      'description': _descriptionController.text.trim(),
+      'status': _status,
+    };
+
+    try {
+      final procedure = widget.procedure;
+
+      if (procedure != null) {
+        await widget.service.updateProcedure(procedure.procedureId, body);
+      } else {
+        await widget.service.createProcedure(body);
+      }
+
+      if (!mounted) return true;
+
+      Navigator.of(context).pop(true);
+
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
+
+      setState(() {
+        _saving = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Unable to save procedure: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return unsavedGuard(
+      child: AlertDialog(
+        title: Text(_editing ? 'Edit Procedure' : 'Add Procedure'),
+        content: SizedBox(
+          width: 400,
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Procedure Name',
+                      hintText: 'e.g. Dental Cleaning',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Please enter a procedure name.';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 15),
+                  TextFormField(
+                    controller: _descriptionController,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      hintText: 'Enter procedure details...',
+                      border: OutlineInputBorder(),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  DropdownButtonFormField<String>(
+                    initialValue: _status,
+                    decoration: const InputDecoration(
+                      labelText: 'Status',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'Active', child: Text('Active')),
+                      DropdownMenuItem(
+                        value: 'Inactive',
+                        child: Text('Inactive'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() {
+                        _status = value;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : leavePage,
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: _saving ? null : _submit,
+            child: _saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(_editing ? 'Update' : 'Save'),
+          ),
         ],
       ),
     );
