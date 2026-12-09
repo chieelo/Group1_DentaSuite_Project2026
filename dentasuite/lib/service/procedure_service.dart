@@ -1,14 +1,13 @@
-
 import 'dart:convert';
 
+import 'package:dentasuite/config/app_config.dart';
 import 'package:http/http.dart' as http;
 import 'package:dentasuite/service/api_client.dart';
 
 import '../model/procedure.dart';
 
 class ProcedureService {
-  static const String _baseUrl =
-      'https://3c64tbzmtd.execute-api.ap-southeast-2.amazonaws.com/dev/procedures';
+static const String _baseUrl = AppConfig.proceduresUrl;
 
   static const Map<String, String> _headers = {
     'Accept': 'application/json',
