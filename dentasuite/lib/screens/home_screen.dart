@@ -205,20 +205,94 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
           border: Border(top: BorderSide(color: p.border)),
         ),
 
-        child: NavigationBar(
-          selectedIndex: safeIndex,
-
-          onDestinationSelected: _selectTab,
-
-          destinations: items.map((item) {
-            return NavigationDestination(
-              icon: Icon(item.icon),
-              selectedIcon: Icon(item.selectedIcon),
-              label: item.label,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Isang font size para sa LAHAT ng tabs, base sa lapad ng screen
+            // at sa pinakamahabang label (hal. "Appointments").
+            final fontSize = _navLabelFontSize(
+              labels: items.map((item) => item.label).toList(),
+              totalWidth: constraints.maxWidth,
             );
-          }).toList(),
+
+            return MediaQuery(
+              // Huwag palakihin ng phone/browser text size ang tab labels,
+              // para hindi mag-wrap o mag-overlap.
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.noScaling),
+              child: NavigationBarTheme(
+                data: NavigationBarTheme.of(context).copyWith(
+                  labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                    final selected = states.contains(WidgetState.selected);
+
+                    return GoogleFonts.poppins(
+                      fontSize: fontSize,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected ? p.textMain : p.textSub,
+                      height: 1.2,
+                    );
+                  }),
+                ),
+                child: NavigationBar(
+                  selectedIndex: safeIndex,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  onDestinationSelected: _selectTab,
+                  destinations: items.map((item) {
+                    return NavigationDestination(
+                      icon: Icon(item.icon),
+                      selectedIcon: Icon(item.selectedIcon),
+                      label: item.label,
+                      tooltip: item.label,
+                    );
+                  }).toList(),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
+  }
+
+  /// Hinahanap ang pinakamalaking font size (max 12, min 8) kung saan
+  /// kasya sa isang linya ang pinakamahabang label. Pareho ang size
+  /// ng lahat ng tabs para pantay tingnan.
+  double _navLabelFontSize({
+    required List<String> labels,
+    required double totalWidth,
+    double maxSize = 12,
+    double minSize = 8,
+  }) {
+    if (labels.isEmpty || totalWidth <= 0) return maxSize;
+
+    // Lapad ng bawat tab, bawas ang konting padding sa gilid.
+    const horizontalPadding = 8.0;
+    final slotWidth = totalWidth / labels.length - horizontalPadding;
+
+    // Sinusukat gamit ang bold (selected) weight para hindi lumampas
+    // kapag naka-select ang tab.
+    final painter = TextPainter(textDirection: TextDirection.ltr, maxLines: 1);
+
+    double widestAt(double size) {
+      var widest = 0.0;
+      for (final label in labels) {
+        painter.text = TextSpan(
+          text: label,
+          style: GoogleFonts.poppins(
+            fontSize: size,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+        painter.layout();
+        if (painter.width > widest) widest = painter.width;
+      }
+      return widest;
+    }
+
+    var size = maxSize;
+    while (size > minSize && widestAt(size) > slotWidth) {
+      size -= 0.5;
+    }
+    painter.dispose();
+    return size;
   }
 }
