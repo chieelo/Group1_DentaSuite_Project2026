@@ -31,6 +31,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   List<Procedure> _procedures = [];
 
   bool _isLoadingProcedures = false;
+  bool _isOpeningTreatmentForm = false;
   String? _procedureError;
 
   late final TabController _tabController;
@@ -259,7 +260,9 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   }
 
   Future<void> _showTreatmentForm({TreatmentHistory? treatment}) async {
-    if (!_canManageTreatments) return;
+    if (!_canManageTreatments || _isOpeningTreatmentForm) return;
+
+    _isOpeningTreatmentForm = true;
 
     final bool isEditing = treatment != null;
 
@@ -277,7 +280,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
           action: SnackBarAction(label: 'Retry', onPressed: _loadProcedures),
         ),
       );
-
+      _isOpeningTreatmentForm = false;
       return;
     }
 
@@ -292,7 +295,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
           backgroundColor: Colors.red,
         ),
       );
-
+      _isOpeningTreatmentForm = false;
       return;
     }
 
@@ -308,7 +311,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
           content: Text('No patients available. Please add a patient first.'),
         ),
       );
-
+      _isOpeningTreatmentForm = false;
       return;
     }
 
@@ -883,6 +886,8 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
       dateController.removeListener(syncUnsaved);
       descriptionController.dispose();
       dateController.dispose();
+
+      _isOpeningTreatmentForm = false;
     }
   }
 
