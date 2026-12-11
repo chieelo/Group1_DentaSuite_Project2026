@@ -1,5 +1,7 @@
 import 'package:dentasuite/model/appointment.dart';
+import 'package:dentasuite/model/procedure.dart';
 import 'package:dentasuite/model/staff.dart';
+import 'package:dentasuite/service/procedure_service.dart';
 import 'package:dentasuite/service/staff_service.dart';
 import 'package:dentasuite/widgets/shared_widgets.dart';
 import 'package:dentasuite/widgets/unsaved_changes_guard.dart';
@@ -30,6 +32,7 @@ class _AppointmentFormState extends State<AppointmentForm>
   final _formKey = GlobalKey<FormState>();
 
   final StaffService _staffService = StaffService();
+  final ProcedureService _procedureService = ProcedureService();
 
   late final TextEditingController firstNameController;
   late final TextEditingController lastNameController;
@@ -40,23 +43,36 @@ class _AppointmentFormState extends State<AppointmentForm>
   Staff? selectedDentist;
 
   bool isLoadingDentists = true;
+  bool isLoadingProcedures = true;
   bool isSaving = false;
 
-  final List<String> procedures = [
-    'Dental Cleaning',
-    'Tooth Extraction',
-    'Dental Filling',
-    'Root Canal',
-    'Teeth Whitening',
-    'Dental Checkup',
-    'Braces Adjustment',
-  ];
+  // Procedures now come from the Procedure Catalog (same as Treatments),
+  // so we can send the procedure_id that the backend requires.
+  List<Procedure> procedures = [];
 
   late DateTime selectedDate;
 
+  // Original date when editing, so an old appointment can still be
+  // updated (e.g. change dentist) without being forced to a new date.
+  DateTime? originalDate;
+
+  // Appointments can only be booked starting tomorrow.
+  DateTime get earliestDate =>
+      DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
+
+  bool isAllowedDate(DateTime date) {
+    final day = DateUtils.dateOnly(date);
+
+    if (originalDate != null && DateUtils.isSameDay(day, originalDate)) {
+      return true;
+    }
+
+    return !day.isBefore(earliestDate);
+  }
+
   TimeOfDay? selectedTime;
 
-  String? selectedProcedure;
+  Procedure? selectedProcedure;
 
   @override
   void initState() {
@@ -78,7 +94,12 @@ class _AppointmentFormState extends State<AppointmentForm>
       appointment?.appointmentDate ?? widget.initialDate ?? DateTime.now(),
     );
 
-    selectedProcedure = appointment?.procedureName;
+    if (appointment != null) {
+      originalDate = selectedDate;
+    } else if (selectedDate.isBefore(earliestDate)) {
+      // New appointment on today or a past day: start at tomorrow instead.
+      selectedDate = earliestDate;
+    }
 
     if (appointment != null) {
       selectedTime = parseAppointmentTime(appointment.appointmentTime);
@@ -90,7 +111,72 @@ class _AppointmentFormState extends State<AppointmentForm>
       emailController,
     ]);
 
-    loadDentists();
+    _loadInitialData();
+  }
+
+  // Load dentists and procedures first, then take the "unsaved changes"
+  // snapshot once, so pre-filled values don't count as changes.
+  Future<void> _loadInitialData() async {
+    await Future.wait([loadDentists(), loadProcedures()]);
+
+    if (!mounted) return;
+
+    captureInitialSnapshot();
+  }
+
+  Future<void> loadProcedures() async {
+    try {
+      final allProcedures = await _procedureService.getProcedures();
+
+      if (!mounted) return;
+
+      final sorted = [...allProcedures]
+        ..sort((a, b) => a.procedureName.compareTo(b.procedureName));
+
+      final active = sorted
+          .where((procedure) => procedure.status.toLowerCase() == 'active')
+          .toList();
+
+      Procedure? current;
+      final savedName = (widget.appointment?.procedureName ?? '')
+          .trim()
+          .toLowerCase();
+
+      if (savedName.isNotEmpty) {
+        for (final procedure in sorted) {
+          if (procedure.procedureName.trim().toLowerCase() == savedName) {
+            current = procedure;
+            break;
+          }
+        }
+      }
+
+      // Keep the appointment's current procedure selectable even if it
+      // has since been set to inactive in the catalog.
+      if (current != null &&
+          !active.any((p) => p.procedureId == current!.procedureId)) {
+        active.add(current);
+      }
+
+      setState(() {
+        procedures = active;
+        selectedProcedure = current;
+        isLoadingProcedures = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingProcedures = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to load procedures: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   @override
@@ -98,7 +184,7 @@ class _AppointmentFormState extends State<AppointmentForm>
     firstNameController.text,
     lastNameController.text,
     emailController.text,
-    selectedProcedure,
+    selectedProcedure?.procedureId,
     DateFormat('yyyy-MM-dd').format(selectedDate),
     getSelectedTimeString(),
     selectedDentist?.id,
@@ -140,16 +226,12 @@ class _AppointmentFormState extends State<AppointmentForm>
 
         isLoadingDentists = false;
       });
-
-      captureInitialSnapshot();
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
         isLoadingDentists = false;
       });
-
-      captureInitialSnapshot();
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -260,11 +342,22 @@ class _AppointmentFormState extends State<AppointmentForm>
   }
 
   Future<void> chooseDate() async {
+    final first = earliestDate;
+    final last = DateUtils.dateOnly(DateTime.now())
+        .add(const Duration(days: 730));
+
+    // The picker crashes if initialDate is outside the allowed range,
+    // so clamp it (e.g. when editing an appointment from the past).
+    var initial = selectedDate;
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+
     final date = await showDatePicker(
       context: context,
-      initialDate: selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 730)),
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
+      helpText: 'Select appointment date',
     );
 
     if (date == null || !mounted) return;
@@ -327,6 +420,19 @@ class _AppointmentFormState extends State<AppointmentForm>
       return false;
     }
 
+    if (!isAllowedDate(selectedDate)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Appointments can only be scheduled starting tomorrow. '
+            'Please choose a future date.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return false;
+    }
+
     if (selectedTime == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select an appointment time.')),
@@ -367,7 +473,8 @@ class _AppointmentFormState extends State<AppointmentForm>
         'first_name': firstNameController.text.trim(),
         'last_name': lastNameController.text.trim(),
         'email': emailController.text.trim(),
-        'procedure_name': selectedProcedure!,
+        'procedure_id': selectedProcedure!.procedureId.trim(),
+        'procedure_name': selectedProcedure!.procedureName,
         'appointment_date': DateFormat('yyyy-MM-dd').format(selectedDate),
         'appointment_time':
             '${selectedTime!.hour.toString().padLeft(2, '0')}:'
@@ -669,7 +776,7 @@ class _AppointmentFormState extends State<AppointmentForm>
                     style: ts(context, 12, weight: FontWeight.w600),
                   ),
                   const SizedBox(height: 7),
-                  DropdownButtonFormField<String>(
+                  DropdownButtonFormField<Procedure>(
                     value: selectedProcedure,
                     isExpanded: true,
                     decoration: InputDecoration(
@@ -684,14 +791,23 @@ class _AppointmentFormState extends State<AppointmentForm>
                         borderSide: BorderSide.none,
                       ),
                     ),
-                    hint: const Text('Select procedure'),
+                    hint: Text(
+                      isLoadingProcedures
+                          ? 'Loading procedures...'
+                          : procedures.isEmpty
+                          ? 'No active procedures available'
+                          : 'Select procedure',
+                    ),
                     items: procedures.map((procedure) {
-                      return DropdownMenuItem<String>(
+                      return DropdownMenuItem<Procedure>(
                         value: procedure,
-                        child: Text(procedure),
+                        child: Text(
+                          procedure.procedureName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       );
                     }).toList(),
-                    onChanged: isSaving
+                    onChanged: isSaving || isLoadingProcedures
                         ? null
                         : (value) {
                             setState(() {
@@ -699,7 +815,7 @@ class _AppointmentFormState extends State<AppointmentForm>
                             });
                           },
                     validator: (value) {
-                      if (value == null || value.isEmpty) {
+                      if (value == null) {
                         return 'Please select a procedure.';
                       }
 

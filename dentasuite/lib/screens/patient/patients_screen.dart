@@ -6,10 +6,10 @@ import 'patient_details_screen.dart';
 
 import 'package:dentasuite/model/user.dart';
 import 'package:dentasuite/service/patient_service.dart';
+import 'package:dentasuite/widgets/data_privacy_consent_dialog.dart';
 import 'package:dentasuite/widgets/shared_widgets.dart';
 
 class PatientsScreen extends StatefulWidget {
-
   final AppUser user;
 
   const PatientsScreen({super.key, required this.user});
@@ -133,6 +133,10 @@ class _PatientsScreenState extends State<PatientsScreen> {
   }
 
   Future<void> _addPatient() async {
+    final consented = await showDataPrivacyConsent(context);
+
+    if (!consented || !mounted) return;
+
     final newPatient = await Navigator.push<Map<String, String>>(
       context,
       MaterialPageRoute(builder: (_) => const AddPatientScreen()),

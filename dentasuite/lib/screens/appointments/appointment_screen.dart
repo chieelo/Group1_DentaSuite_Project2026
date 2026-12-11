@@ -101,6 +101,37 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     return 0;
   }
 
+  // An appointment is "past" once its date and time have already passed.
+  // Past appointments are kept as records and can no longer be edited or
+  // deleted.
+  bool isPastAppointment(Appointment appointment) {
+    final date = appointment.appointmentDate;
+    final minutes = _timeToMinutes(appointment.appointmentTime);
+
+    final scheduledAt = DateTime(
+      date.year,
+      date.month,
+      date.day,
+    ).add(Duration(minutes: minutes));
+
+    return scheduledAt.isBefore(DateTime.now());
+  }
+
+  bool canModify(Appointment appointment) {
+    return permissions.canManageAppointments && !isPastAppointment(appointment);
+  }
+
+  void _showPastAppointmentMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Past appointments are kept as records and can no longer be '
+          'edited or deleted.',
+        ),
+      ),
+    );
+  }
+
   Future<void> addAppointment(Map<String, dynamic> data) async {
     if (!permissions.canAddAppointments) {
       throw Exception('You are not authorized to add appointments.');
@@ -110,6 +141,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       firstName: data['first_name'],
       lastName: data['last_name'],
       email: data['email'],
+      procedureId: data['procedure_id'],
       procedureName: data['procedure_name'],
       appointmentDate: data['appointment_date'],
       appointmentTime: data['appointment_time'],
@@ -134,6 +166,10 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   ) async {
     if (!permissions.canUpdateAppointments) {
       throw Exception('You are not authorized to edit appointments.');
+    }
+
+    if (isPastAppointment(appointment)) {
+      throw Exception('Past appointments can no longer be edited.');
     }
 
     await service.updateAppointment(
@@ -186,6 +222,11 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   Future<void> openAppointmentForm({Appointment? appointment}) async {
     if (!permissions.canManageAppointments) return;
 
+    if (appointment != null && isPastAppointment(appointment)) {
+      _showPastAppointmentMessage();
+      return;
+    }
+
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -213,6 +254,11 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
 
   void confirmDelete(Appointment appointment) {
     if (!permissions.canDeleteAppointments) return;
+
+    if (isPastAppointment(appointment)) {
+      _showPastAppointmentMessage();
+      return;
+    }
 
     showDialog(
       context: context,
@@ -375,7 +421,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: AppointmentCard(
                           appointment: appointment,
-                          canManage: permissions.canManageAppointments,
+                          // Hides Edit/Delete for past appointments.
+                          canManage: canModify(appointment),
                           onEdit: () {
                             openAppointmentForm(appointment: appointment);
                           },
