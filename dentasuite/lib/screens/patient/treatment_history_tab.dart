@@ -1,3 +1,4 @@
+import 'package:dentasuite/service/procedure_service.dart';
 import 'package:dentasuite/service/treatment_history_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,20 +8,20 @@ import '../../model/treatment_history.dart';
 class TreatmentHistoryTab extends StatefulWidget {
   final String patientId;
 
-  const TreatmentHistoryTab({
-    super.key,
-    required this.patientId,
-  });
+  const TreatmentHistoryTab({super.key, required this.patientId});
 
   @override
-  State<TreatmentHistoryTab> createState() =>
-      _TreatmentHistoryTabState();
+  State<TreatmentHistoryTab> createState() => _TreatmentHistoryTabState();
 }
 
 class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
   final TreatmentHistoryService _service = TreatmentHistoryService();
+  final ProcedureService _procedureService = ProcedureService();
 
   late Future<List<TreatmentHistory>> _treatmentsFuture;
+
+  // procedure_id -> procedure name, from the Procedure Catalog.
+  Map<String, String> _procedureNames = {};
 
   @override
   void initState() {
@@ -29,9 +30,65 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
   }
 
   void _loadTreatments() {
-    _treatmentsFuture = _service.getTreatmentHistories(
+    _treatmentsFuture = _fetchTreatmentsWithProcedures();
+  }
+
+  Future<List<TreatmentHistory>> _fetchTreatmentsWithProcedures() async {
+    final treatmentsRequest = _service.getTreatmentHistories(
       pId: widget.patientId,
     );
+
+    // If the catalog fails to load, still show the treatments
+    // (the card falls back to a generic label).
+    try {
+      final procedures = await _procedureService.getProcedures();
+
+      _procedureNames = {
+        for (final procedure in procedures)
+          procedure.procedureId.trim(): procedure.procedureName,
+      };
+    } catch (e) {
+      debugPrint('Failed to load procedures for treatment history: $e');
+    }
+
+    return treatmentsRequest;
+  }
+
+  String _procedureName(String procedureId) {
+    final name = _procedureNames[procedureId.trim()];
+
+    if (name != null && name.isNotEmpty) return name;
+
+    return procedureId.trim().isEmpty
+        ? 'Unnamed Procedure'
+        : 'Procedure #${procedureId.trim()}';
+  }
+
+  String _formatDate(String date) {
+    if (date.isEmpty || date.toLowerCase() == 'null') {
+      return 'No date available';
+    }
+
+    final parsed = DateTime.tryParse(date);
+
+    if (parsed == null) return date;
+
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+
+    return '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
   }
 
   Future<void> _refreshTreatments() async {
@@ -304,15 +361,10 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
 
   Widget _fieldLabel(String label) {
     return Padding(
-
-
       padding: const EdgeInsets.only(bottom: 7),
       child: Text(
         label,
-        style: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+        style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -322,13 +374,8 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
       hintText: hint.isEmpty ? null : hint,
       prefixIcon: Icon(icon, size: 18),
       hintStyle: GoogleFonts.poppins(fontSize: 11),
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 12,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
     );
   }
 
@@ -361,14 +408,11 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.6),
-        ),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -392,7 +436,7 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      treatment.procedureId,
+                      _procedureName(treatment.procedureId),
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -402,7 +446,7 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
                     const SizedBox(height: 4),
 
                     Text(
-                      treatment.date,
+                      _formatDate(treatment.date),
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         color: colors.onSurfaceVariant,
@@ -478,7 +522,6 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 Row(
                   children: [
                     Expanded(
@@ -530,7 +573,6 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
                       child: CircularProgressIndicator(),
                     ),
                   )
-
                 else if (snapshot.hasError)
                   Center(
                     child: Column(
@@ -555,9 +597,7 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
                       ],
                     ),
                   )
-
-                else if (snapshot.data == null ||
-                    snapshot.data!.isEmpty)
+                else if (snapshot.data == null || snapshot.data!.isEmpty)
                   Center(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 45),
@@ -585,7 +625,7 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
                           const SizedBox(height: 5),
 
                           Text(
-                            'Tap Add to create a treatment record.',
+                            'Treatments added in the Treatments tab will appear here.',
                             textAlign: TextAlign.center,
                             style: GoogleFonts.poppins(
                               fontSize: 11,
@@ -598,7 +638,6 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
                       ),
                     ),
                   )
-
                 else ...[
                   Text(
                     '${snapshot.data!.length} Treatment Record(s)',

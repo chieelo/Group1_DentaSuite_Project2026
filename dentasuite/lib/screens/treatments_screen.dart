@@ -54,6 +54,18 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
     'Cancelled',
   ];
 
+  final TextEditingController _searchController = TextEditingController();
+
+  static const List<String> _statusFilters = [
+    'All',
+    'Planned',
+    'Ongoing',
+    'Completed',
+    'Cancelled',
+  ];
+
+  String _selectedStatusFilter = 'All';
+
   @override
   void initState() {
     super.initState();
@@ -67,7 +79,98 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  List<TreatmentHistory> _filteredTreatments() {
+    final query = _searchController.text.trim().toLowerCase();
+
+    return _treatments.where((treatment) {
+      if (_selectedStatusFilter != 'All' &&
+          treatment.status.toLowerCase() !=
+              _selectedStatusFilter.toLowerCase()) {
+        return false;
+      }
+
+      if (query.isEmpty) return true;
+
+      final searchable = [
+        _getPatientName(treatment.pId),
+        _getProcedureName(treatment.procedureId),
+        treatment.pId,
+        treatment.toothNo?.toString() ?? '',
+        treatment.description,
+      ].join(' ').toLowerCase();
+
+      return searchable.contains(query);
+    }).toList();
+  }
+
+  Widget _buildSearchAndFilters(BuildContext context) {
+    final p = context.pal;
+
+    return Column(
+      children: [
+        TextField(
+          controller: _searchController,
+          onChanged: (_) => setState(() {}),
+          style: ts(context, 13),
+          cursorColor: p.accent,
+          decoration: InputDecoration(
+            hintText: 'Search patient, procedure, or tooth...',
+            fillColor: p.surface,
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: _statusFilters.map((filter) {
+                final selected = _selectedStatusFilter == filter;
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: Text(
+                      filter,
+                      style: ts(
+                        context,
+                        11,
+                        weight: selected ? FontWeight.w600 : FontWeight.w500,
+                        color: selected ? p.accent : p.textMain,
+                      ),
+                    ),
+                    selected: selected,
+                    onSelected: (_) {
+                      setState(() {
+                        _selectedStatusFilter = filter;
+                      });
+                    },
+                    showCheckmark: false,
+                    selectedColor: p.accentSoft,
+                    backgroundColor: p.surface,
+                    side: BorderSide(color: selected ? p.accent : p.border),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _loadProcedures() async {
@@ -345,9 +448,7 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
     if (treatment != null) {
       selectedProcedure = _getProcedureById(treatment.procedureId);
 
-      if (_doesNotRequireToothNumber(
-        selectedProcedure?.procedureName,
-      )) {
+      if (_doesNotRequireToothNumber(selectedProcedure?.procedureName)) {
         selectedToothNo = null;
       }
     }
@@ -654,7 +755,9 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
                                           selectedProcedure = procedure;
                                           field.didChange(procedure);
 
-                                          if (_doesNotRequireToothNumber(procedure.procedureName)) {
+                                          if (_doesNotRequireToothNumber(
+                                            procedure.procedureName,
+                                          )) {
                                             selectedToothNo = null;
                                           }
                                         });
@@ -1161,17 +1264,39 @@ class _TreatmentsScreenState extends State<TreatmentsScreen>
               ],
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 15),
+          _buildSearchAndFilters(context),
+          const SizedBox(height: 16),
           if (_isLoading)
             _buildLoading()
           else if (_error != null)
             _buildError(context)
           else if (_treatments.isEmpty)
             _buildEmpty(context)
-          else
-            ..._treatments.map(
-              (treatment) => _buildTreatmentCard(context, treatment),
+          else ...[
+            Builder(
+              builder: (context) {
+                final filtered = _filteredTreatments();
+
+                if (filtered.isEmpty) {
+                  return emptyMessage(
+                    _selectedStatusFilter == 'All'
+                        ? 'No matching treatments found.'
+                        : 'No ${_selectedStatusFilter.toLowerCase()} '
+                              'treatments found.',
+                  );
+                }
+
+                return Column(
+                  children: filtered
+                      .map(
+                        (treatment) => _buildTreatmentCard(context, treatment),
+                      )
+                      .toList(),
+                );
+              },
             ),
+          ],
         ],
       ),
     );
