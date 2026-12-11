@@ -132,7 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (shouldLogout != true) return;
 
-    // Clear the saved session so the user won't be auto-logged in on refresh.
+    
     await SessionService.clear();
 
     if (!mounted) return;

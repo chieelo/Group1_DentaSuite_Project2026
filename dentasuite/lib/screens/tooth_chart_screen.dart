@@ -10,7 +10,6 @@ import '../widgets/shared_widgets.dart';
 class ToothChartScreen extends StatefulWidget {
   final String? patientId;
 
-  // MERGED: from your groupmate's version. Only userLevel 1 can edit.
   final int userLevel;
 
   const ToothChartScreen({super.key, this.patientId, required this.userLevel});

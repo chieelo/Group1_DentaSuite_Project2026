@@ -19,8 +19,6 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
   final ProcedureService _procedureService = ProcedureService();
 
   late Future<List<TreatmentHistory>> _treatmentsFuture;
-
-  // procedure_id -> procedure name, from the Procedure Catalog.
   Map<String, String> _procedureNames = {};
 
   @override
@@ -37,9 +35,6 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
     final treatmentsRequest = _service.getTreatmentHistories(
       pId: widget.patientId,
     );
-
-    // If the catalog fails to load, still show the treatments
-    // (the card falls back to a generic label).
     try {
       final procedures = await _procedureService.getProcedures();
 
@@ -98,11 +93,6 @@ class _TreatmentHistoryTabState extends State<TreatmentHistoryTab> {
 
     await _treatmentsFuture;
   }
-
-  // // =========================================================
-  // // ADD TREATMENT
-  // // =========================================================
-
   // Future<void> _addTreatment() async {
   //   final formKey = GlobalKey<FormState>();
 

@@ -109,8 +109,6 @@ class TreatmentHistoryService {
 
     return _asMap(decoded);
   }
-
-  // FIX: PATCH to /treatment_history, with t_id in the URL and the body.
   Future<Map<String, dynamic>> updateTreatmentHistory(
     String tId,
     Map<String, dynamic> requestBody,

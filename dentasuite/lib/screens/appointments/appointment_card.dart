@@ -36,7 +36,6 @@ class _AppointmentCardState extends State<AppointmentCard> {
     dentistsFuture = loadDentists();
   }
 
-  // Retrieve dentist accounts.
   Future<List<Staff>> loadDentists() async {
     final staffList = await _staffService.getStaffList();
 
@@ -45,7 +44,6 @@ class _AppointmentCardState extends State<AppointmentCard> {
         .toList();
   }
 
-  // Find dentist using the account ID.
   String getDentistName(List<Staff> dentists) {
     try {
       final dentist = dentists.firstWhere(
@@ -67,7 +65,6 @@ class _AppointmentCardState extends State<AppointmentCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // APPOINTMENT DETAILS
           Row(
             children: [
               iconBubble(
@@ -153,7 +150,6 @@ class _AppointmentCardState extends State<AppointmentCard> {
             height: 24,
           ),
 
-          // PATIENT INFORMATION
           Row(
             children: [
               gradientAvatar(
@@ -192,7 +188,6 @@ class _AppointmentCardState extends State<AppointmentCard> {
 
           const SizedBox(height: 14),
 
-          // DENTIST INFORMATION
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

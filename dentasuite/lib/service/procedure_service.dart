@@ -14,7 +14,6 @@ class ProcedureService {
     'Content-Type': 'application/json',
   };
 
-  /// IDs are stored as strings in the database (e.g. "2"), so send them as strings.
   String _idValue(String id) => id.trim();
 
   Uri _itemUrl(String id) {
@@ -44,7 +43,6 @@ class ProcedureService {
     return data
         .where((item) => item is Map)
         .map((item) => Procedure.fromJson(Map<String, dynamic>.from(item)))
-        // Skip the backend's auto-increment counter row and empty records.
         .where(
           (p) =>
               p.procedureId.toUpperCase() != 'COUNTER' &&

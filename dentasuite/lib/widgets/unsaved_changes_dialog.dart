@@ -36,8 +36,6 @@ Future<UnsavedAction> showUnsavedChangesDialog(BuildContext context) async {
             ),
             const SizedBox(width: 12),
             Expanded(
-              // Stays on one line; shrinks a little on narrow phones or
-              // when the phone uses a large font size.
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -47,7 +45,6 @@ Future<UnsavedAction> showUnsavedChangesDialog(BuildContext context) async {
                 ),
               ),
             ),
-            // The X button is the "Cancel" action.
             IconButton(
               onPressed: () =>
                   Navigator.pop(dialogContext, UnsavedAction.cancel),

@@ -207,16 +207,12 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
 
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // Isang font size para sa LAHAT ng tabs, base sa lapad ng screen
-            // at sa pinakamahabang label (hal. "Appointments").
             final fontSize = _navLabelFontSize(
               labels: items.map((item) => item.label).toList(),
               totalWidth: constraints.maxWidth,
             );
 
             return MediaQuery(
-              // Huwag palakihin ng phone/browser text size ang tab labels,
-              // para hindi mag-wrap o mag-overlap.
               data: MediaQuery.of(context)
                   .copyWith(textScaler: TextScaler.noScaling),
               child: NavigationBarTheme(
@@ -253,9 +249,6 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
     );
   }
 
-  /// Hinahanap ang pinakamalaking font size (max 12, min 8) kung saan
-  /// kasya sa isang linya ang pinakamahabang label. Pareho ang size
-  /// ng lahat ng tabs para pantay tingnan.
   double _navLabelFontSize({
     required List<String> labels,
     required double totalWidth,
@@ -264,12 +257,9 @@ class _DentaSuiteHomeScreenState extends State<DentaSuiteHomeScreen> {
   }) {
     if (labels.isEmpty || totalWidth <= 0) return maxSize;
 
-    // Lapad ng bawat tab, bawas ang konting padding sa gilid.
     const horizontalPadding = 8.0;
     final slotWidth = totalWidth / labels.length - horizontalPadding;
 
-    // Sinusukat gamit ang bold (selected) weight para hindi lumampas
-    // kapag naka-select ang tab.
     final painter = TextPainter(textDirection: TextDirection.ltr, maxLines: 1);
 
     double widestAt(double size) {

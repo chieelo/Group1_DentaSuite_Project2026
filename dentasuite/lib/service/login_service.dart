@@ -61,8 +61,6 @@ class LoginService {
     if (loginUser.userLevel < 0 || loginUser.userLevel > 3) {
       throw Exception('Your account has an invalid user role.');
     }
-
-    // Save the raw user data so the user stays logged in after refresh/restart.
     await SessionService.save(userData);
 
     return loginUser;

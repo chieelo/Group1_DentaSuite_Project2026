@@ -101,9 +101,6 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     return 0;
   }
 
-  // An appointment is "past" once its date and time have already passed.
-  // Past appointments are kept as records and can no longer be edited or
-  // deleted.
   bool isPastAppointment(Appointment appointment) {
     final date = appointment.appointmentDate;
     final minutes = _timeToMinutes(appointment.appointmentTime);
@@ -421,7 +418,6 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: AppointmentCard(
                           appointment: appointment,
-                          // Hides Edit/Delete for past appointments.
                           canManage: canModify(appointment),
                           onEdit: () {
                             openAppointmentForm(appointment: appointment);

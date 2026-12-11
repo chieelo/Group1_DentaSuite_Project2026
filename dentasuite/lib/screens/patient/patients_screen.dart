@@ -153,7 +153,6 @@ class _PatientsScreenState extends State<PatientsScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        // MERGED: passes userLevel, from your groupmate's version.
         builder: (_) => PatientDetailsScreen(
           patient: patient,
           userLevel: widget.user.userLevel,

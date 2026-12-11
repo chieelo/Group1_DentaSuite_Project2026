@@ -46,17 +46,11 @@ class _AppointmentFormState extends State<AppointmentForm>
   bool isLoadingProcedures = true;
   bool isSaving = false;
 
-  // Procedures now come from the Procedure Catalog (same as Treatments),
-  // so we can send the procedure_id that the backend requires.
   List<Procedure> procedures = [];
 
   late DateTime selectedDate;
 
-  // Original date when editing, so an old appointment can still be
-  // updated (e.g. change dentist) without being forced to a new date.
   DateTime? originalDate;
-
-  // Appointments can only be booked starting tomorrow.
   DateTime get earliestDate =>
       DateUtils.dateOnly(DateTime.now()).add(const Duration(days: 1));
 
@@ -97,7 +91,6 @@ class _AppointmentFormState extends State<AppointmentForm>
     if (appointment != null) {
       originalDate = selectedDate;
     } else if (selectedDate.isBefore(earliestDate)) {
-      // New appointment on today or a past day: start at tomorrow instead.
       selectedDate = earliestDate;
     }
 
@@ -114,8 +107,6 @@ class _AppointmentFormState extends State<AppointmentForm>
     _loadInitialData();
   }
 
-  // Load dentists and procedures first, then take the "unsaved changes"
-  // snapshot once, so pre-filled values don't count as changes.
   Future<void> _loadInitialData() async {
     await Future.wait([loadDentists(), loadProcedures()]);
 
@@ -151,8 +142,6 @@ class _AppointmentFormState extends State<AppointmentForm>
         }
       }
 
-      // Keep the appointment's current procedure selectable even if it
-      // has since been set to inactive in the catalog.
       if (current != null &&
           !active.any((p) => p.procedureId == current!.procedureId)) {
         active.add(current);
@@ -346,8 +335,6 @@ class _AppointmentFormState extends State<AppointmentForm>
     final last = DateUtils.dateOnly(DateTime.now())
         .add(const Duration(days: 730));
 
-    // The picker crashes if initialDate is outside the allowed range,
-    // so clamp it (e.g. when editing an appointment from the past).
     var initial = selectedDate;
     if (initial.isBefore(first)) initial = first;
     if (initial.isAfter(last)) initial = last;
