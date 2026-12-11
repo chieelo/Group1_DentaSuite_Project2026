@@ -6,7 +6,6 @@ const Color navy = Color(0xFF0D203B);
 const Color teal = Color(0xFF0E9F8E);
 const Color appWhite = Color(0xFFFFFFFF);
 
-
 const Color background = appWhite;
 const Color blue = navy;
 const String appFont = 'Poppins';
@@ -17,41 +16,30 @@ const LinearGradient heroGradient = LinearGradient(
   colors: [Color(0xFF0D203B), Color(0xFF116A74)],
 );
 
-
 class AppPalette {
   const AppPalette(this.isDark);
 
   final bool isDark;
 
+  Color get bg => isDark ? const Color(0xFF08111F) : const Color(0xFFF3F7FB);
 
-  Color get bg =>
-      isDark ? const Color(0xFF08111F) : const Color(0xFFF3F7FB);
-
-
-  Color get surface =>
-      isDark ? const Color(0xFF132339) : Colors.white;
+  Color get surface => isDark ? const Color(0xFF132339) : Colors.white;
 
   Color get surfaceAlt =>
       isDark ? const Color(0xFF1B2F4B) : const Color(0xFFEAF1F8);
 
-
   Color get border =>
       isDark ? const Color(0xFF27405F) : const Color(0xFFDDE6F0);
 
-  Color get textMain =>
-      isDark ? const Color(0xFFEAF2FB) : navy;
-
+  Color get textMain => isDark ? const Color(0xFFEAF2FB) : navy;
 
   Color get textSub =>
       isDark ? const Color(0xFF9FB3C8) : const Color(0xFF5B6B80);
 
- 
   Color get accent => isDark ? mint : navy;
-
 
   Color get accentSoft =>
       isDark ? mint.withValues(alpha: 0.14) : const Color(0xFFDDF7EC);
-
 
   Color get onAccent => isDark ? navy : Colors.white;
 }
@@ -60,7 +48,6 @@ extension AppThemeContext on BuildContext {
   AppPalette get pal =>
       AppPalette(Theme.of(this).brightness == Brightness.dark);
 }
-
 
 TextStyle ts(
   BuildContext context,
@@ -79,13 +66,10 @@ TextStyle ts(
   );
 }
 
-
 Color readableOn(BuildContext context, Color c) {
   if (context.pal.isDark) return c;
   final hsl = HSLColor.fromColor(c);
-  return hsl
-      .withLightness((hsl.lightness * 0.62).clamp(0.0, 1.0))
-      .toColor();
+  return hsl.withLightness((hsl.lightness * 0.62).clamp(0.0, 1.0)).toColor();
 }
 
 String initialsOf(String name) {
@@ -109,7 +93,6 @@ Color genderColor(String gender) {
       return const Color(0xFF8B5CF6);
   }
 }
-
 
 Widget appCard({
   required Widget child,
@@ -153,7 +136,6 @@ Widget appCard({
   );
 }
 
-
 Widget iconBubble(
   IconData icon,
   Color color, {
@@ -170,7 +152,6 @@ Widget iconBubble(
     child: Icon(icon, color: color, size: iconSize),
   );
 }
-
 
 Widget statusChip(
   BuildContext context,
@@ -232,10 +213,7 @@ Widget sectionTitle(String title, {String? subtitle}) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: ts(context, 17, weight: FontWeight.w700),
-          ),
+          Text(title, style: ts(context, 17, weight: FontWeight.w700)),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
             Text(subtitle, style: ts(context, 12, sub: true)),
@@ -264,10 +242,7 @@ Widget statCard({
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  value,
-                  style: ts(context, 23, weight: FontWeight.w700),
-                ),
+                Text(value, style: ts(context, 23, weight: FontWeight.w700)),
                 Text(title, style: ts(context, 11, sub: true)),
               ],
             ),

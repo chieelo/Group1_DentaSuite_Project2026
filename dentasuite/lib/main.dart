@@ -1,11 +1,20 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'model/user.dart';
+import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'service/connectivity_service.dart';
+import 'service/session_service.dart';
+import 'service/unsaved_changes.dart';
+import 'widgets/connection_gate.dart';
 import 'widgets/shared_widgets.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  ConnectivityService.instance.initialize();
+  UnsavedChanges.initialize();
+
   runApp(const DentaSuiteApp());
 }
 
@@ -29,33 +38,26 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
     final p = AppPalette(isDark);
     final brightness = isDark ? Brightness.dark : Brightness.light;
 
-    final base = ThemeData(
-      brightness: brightness,
-      useMaterial3: true,
-    );
+    final base = ThemeData(brightness: brightness, useMaterial3: true);
 
-    final scheme = ColorScheme.fromSeed(
-      seedColor: teal,
-      brightness: brightness,
-    ).copyWith(
-      primary: p.accent,
-      onPrimary: p.onAccent,
-      secondary: isDark ? mint : teal,
-      onSecondary: isDark ? navy : Colors.white,
-      secondaryContainer: p.accentSoft,
-      onSecondaryContainer: p.textMain,
-      surface: p.surface,
-      onSurface: p.textMain,
-      onSurfaceVariant: p.textSub,
-      surfaceContainer: p.surface,
-      surfaceContainerHighest: p.surfaceAlt,
-      outline: p.textSub,
-      outlineVariant: p.border,
-      surfaceTint: Colors.transparent,
-      error: isDark
-          ? const Color(0xFFFF8A80)
-          : const Color(0xFFD32F2F),
-    );
+    final scheme = ColorScheme.fromSeed(seedColor: teal, brightness: brightness)
+        .copyWith(
+          primary: p.accent,
+          onPrimary: p.onAccent,
+          secondary: isDark ? mint : teal,
+          onSecondary: isDark ? navy : Colors.white,
+          secondaryContainer: p.accentSoft,
+          onSecondaryContainer: p.textMain,
+          surface: p.surface,
+          onSurface: p.textMain,
+          onSurfaceVariant: p.textSub,
+          surfaceContainer: p.surface,
+          surfaceContainerHighest: p.surfaceAlt,
+          outline: p.textSub,
+          outlineVariant: p.border,
+          surfaceTint: Colors.transparent,
+          error: isDark ? const Color(0xFFFF8A80) : const Color(0xFFD32F2F),
+        );
 
     final textTheme = base.textTheme.apply(
       fontFamily: GoogleFonts.poppins().fontFamily,
@@ -63,16 +65,10 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
       displayColor: p.textMain,
     );
 
-    OutlineInputBorder inputBorder(
-      Color color, [
-      double width = 1,
-    ]) {
+    OutlineInputBorder inputBorder(Color color, [double width = 1]) {
       return OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: color,
-          width: width,
-        ),
+        borderSide: BorderSide(color: color, width: width),
       );
     }
 
@@ -100,9 +96,7 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        iconTheme: IconThemeData(
-          color: p.textMain,
-        ),
+        iconTheme: IconThemeData(color: p.textMain),
         titleTextStyle: GoogleFonts.poppins(
           fontSize: 17,
           fontWeight: FontWeight.w600,
@@ -121,11 +115,7 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
         ),
       ),
 
-      dividerTheme: DividerThemeData(
-        color: p.border,
-        thickness: 1,
-        space: 1,
-      ),
+      dividerTheme: DividerThemeData(color: p.border, thickness: 1, space: 1),
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -134,14 +124,8 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
           horizontal: 14,
           vertical: 14,
         ),
-        hintStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          color: p.textSub,
-        ),
-        labelStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          color: p.textSub,
-        ),
+        hintStyle: GoogleFonts.poppins(fontSize: 12, color: p.textSub),
+        labelStyle: GoogleFonts.poppins(fontSize: 12, color: p.textSub),
         errorStyle: GoogleFonts.poppins(fontSize: 10),
         prefixIconColor: p.textSub,
         suffixIconColor: p.textSub,
@@ -159,10 +143,7 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
           elevation: 0,
           shape: buttonShape,
           textStyle: buttonText,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 13,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),
       ),
 
@@ -178,16 +159,10 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: p.textMain,
-          side: BorderSide(
-            color: p.border,
-            width: 1.4,
-          ),
+          side: BorderSide(color: p.border, width: 1.4),
           shape: buttonShape,
           textStyle: buttonText,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 13,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         ),
       ),
 
@@ -212,9 +187,7 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
 
           return GoogleFonts.poppins(
             fontSize: 11,
-            fontWeight: selected
-                ? FontWeight.w600
-                : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? p.textMain : p.textSub,
           );
         }),
@@ -251,13 +224,8 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
               : Colors.transparent;
         }),
         checkColor: WidgetStatePropertyAll(p.onAccent),
-        side: BorderSide(
-          color: p.textSub,
-          width: 1.5,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(5),
-        ),
+        side: BorderSide(color: p.textSub, width: 1.5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
 
       snackBarTheme: SnackBarThemeData(
@@ -267,9 +235,7 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
           fontSize: 12,
           color: isDark ? p.textMain : Colors.white,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
 
       bottomSheetTheme: BottomSheetThemeData(
@@ -278,18 +244,14 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
         showDragHandle: true,
         dragHandleColor: p.border,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            top: Radius.circular(24),
-          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
       ),
 
       dialogTheme: DialogThemeData(
         backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
     );
   }
@@ -297,17 +259,72 @@ class _DentaSuiteAppState extends State<DentaSuiteApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'DentaSuite',
       theme: _buildTheme(false),
       darkTheme: _buildTheme(true),
       themeMode: _themeMode,
+      builder: (context, child) =>
+          ConnectionGate(child: child ?? const SizedBox.shrink()),
       initialRoute: '/',
       routes: {
-        '/': (context) => LoginScreen(
-              isDarkMode: _themeMode == ThemeMode.dark,
-              onThemeChanged: _changeTheme,
-            ),
+        '/': (context) => AuthGate(
+          isDarkMode: _themeMode == ThemeMode.dark,
+          onThemeChanged: _changeTheme,
+        ),
+      },
+    );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({
+    super.key,
+    required this.isDarkMode,
+    required this.onThemeChanged,
+  });
+
+  final bool isDarkMode;
+  final ValueChanged<bool> onThemeChanged;
+
+  Future<AppUser?> _restoreUser() async {
+    final saved = await SessionService.load();
+    if (saved == null) return null;
+
+    try {
+      return AppUser.fromJson(saved);
+    } catch (_) {
+      await SessionService.clear();
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<AppUser?>(
+      future: _restoreUser(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final user = snapshot.data;
+
+        if (user == null) {
+          return LoginScreen(
+            isDarkMode: isDarkMode,
+            onThemeChanged: onThemeChanged,
+          );
+        }
+
+        return DentaSuiteHomeScreen(
+          isDarkMode: isDarkMode,
+          onThemeChanged: onThemeChanged,
+          user: user,
+        );
       },
     );
   }

@@ -1,10 +1,6 @@
-
-import 'dart:convert';
 import 'package:dentasuite/screens/home_screen.dart';
+import 'package:dentasuite/service/login_service.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import '../model/user.dart';
-
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -19,12 +15,13 @@ class LoginScreen extends StatefulWidget {
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
-class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController usernameController =
-      TextEditingController();
 
-  final TextEditingController passwordController =
-      TextEditingController();
+class _LoginScreenState extends State<LoginScreen> {
+  final TextEditingController usernameController = TextEditingController();
+
+  final TextEditingController passwordController = TextEditingController();
+
+  final LoginService loginService = LoginService();
 
   bool showPassword = false;
   bool isLoading = false;
@@ -36,29 +33,20 @@ class _LoginScreenState extends State<LoginScreen> {
   static const double designWidth = 928;
   static const double designHeight = 1648;
 
-  static const String loginUrl =
-      'https://3c64tbzmtd.execute-api.ap-southeast-2.amazonaws.com/dev/login';
+  bool get isDark => Theme.of(context).brightness == Brightness.dark;
 
-  bool get isDark =>
-      Theme.of(context).brightness == Brightness.dark;
+  Color get mainText => isDark ? const Color(0xFFEAF2FB) : navy;
 
-  Color get mainText =>
-      isDark ? const Color(0xFFEAF2FB) : navy;
+  Color get secondaryText => isDark ? const Color(0xFF9FB3C8) : gray;
 
-  Color get secondaryText =>
-      isDark ? const Color(0xFF9FB3C8) : gray;
-
-  Color get fieldBackground =>
-      isDark ? const Color(0xFF1B2F4B) : Colors.white;
+  Color get fieldBackground => isDark ? const Color(0xFF1B2F4B) : Colors.white;
 
   Color get fieldBorder =>
       isDark ? const Color(0xFF49617E) : const Color(0xFFCACDD0);
 
-  Color get buttonBackground =>
-      isDark ? mint : navy;
+  Color get buttonBackground => isDark ? mint : navy;
 
-  Color get buttonForeground =>
-      isDark ? navy : Colors.white;
+  Color get buttonForeground => isDark ? navy : Colors.white;
 
   @override
   void dispose() {
@@ -67,82 +55,30 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-Future<void> _login() async {
-  final username = usernameController.text.trim();
-  final password = passwordController.text;
+  Future<void> _login() async {
+    final username = usernameController.text.trim();
+    final password = passwordController.text;
 
-  if (username.isEmpty || password.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Please enter your username and password.'),
-      ),
-    );
-    return;
-  }
-
-  setState(() {
-    isLoading = true;
-  });
-
-  try {
-    final requestBody = {
-      'a_username': username,
-      'a_password': password,
-    };
-
-    final response = await http.post(
-      Uri.parse(loginUrl),
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: jsonEncode(requestBody),
-    );
-
-    if (!mounted) return;
-
-    Map<String, dynamic> responseData = {};
-
-    try {
-      final decoded = jsonDecode(response.body);
-
-      if (decoded is Map<String, dynamic>) {
-        responseData = decoded;
-      }
-    } catch (_) {
-      debugPrint('Response is not valid JSON.');
+    if (username.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your username and password.'),
+        ),
+      );
+      return;
     }
 
-    if (response.statusCode == 200) {
-      debugPrint('LOGIN RESPONSE: ${response.body}');
+    setState(() {
+      isLoading = true;
+    });
 
-      final userData = responseData['user'] ??
-          responseData['data'] ??
-          responseData;
+    try {
+      final loginUser = await loginService.loginRequest(
+        username: username,
+        password: password,
+      );
 
-      if (userData is! Map<String, dynamic> ||
-          userData['a_id'] == null ||
-          userData['a_userlvl'] == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Login succeeded, but the server did not return valid user information.',
-            ),
-          ),
-        );
-        return;
-      }
-
-      final loginUser = AppUser.fromJson(userData);
-
-      if (loginUser.userLevel < 0 || loginUser.userLevel > 2) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Your account has an invalid user role.'),
-          ),
-        );
-        return;
-      }
+      if (!mounted) return;
 
       Navigator.pushReplacement(
         context,
@@ -154,65 +90,39 @@ Future<void> _login() async {
           ),
         ),
       );
-    } else {
+    } catch (e) {
+      if (!mounted) return;
+
+      debugPrint('Login Error: $e');
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            responseData['message']?.toString() ??
-                'Login failed. Status: ${response.statusCode}',
-          ),
-        ),
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
-    }
-  } catch (e) {
-    if (!mounted) return;
-
-    debugPrint('Login Error: $e');
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Unable to connect to the server. Please try again.',
-        ),
-      ),
-    );
-  } finally {
-    if (mounted) {
-      setState(() {
-        isLoading = false;
-      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
-}
 
   InputDecoration _buildFieldDecoration() {
     return InputDecoration(
       filled: true,
       fillColor: fieldBackground,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 14,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: fieldBorder,
-          width: 2,
-        ),
+        borderSide: BorderSide(color: fieldBorder, width: 2),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: fieldBorder,
-          width: 2,
-        ),
+        borderSide: BorderSide(color: fieldBorder, width: 2),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: isDark ? mint : navy,
-          width: 2,
-        ),
+        borderSide: BorderSide(color: isDark ? mint : navy, width: 2),
       ),
     );
   }
@@ -220,9 +130,7 @@ Future<void> _login() async {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF08111F)
-          : Colors.white,
+      backgroundColor: isDark ? const Color(0xFF08111F) : Colors.white,
       body: Stack(
         children: [
           Positioned.fill(
@@ -288,10 +196,7 @@ Future<void> _login() async {
           child: Text(
             'Enter your details below.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 35,
-              color: secondaryText,
-            ),
+            style: TextStyle(fontSize: 35, color: secondaryText),
           ),
         ),
 
@@ -309,10 +214,7 @@ Future<void> _login() async {
               TextField(
                 controller: usernameController,
                 cursorColor: isDark ? mint : navy,
-                style: TextStyle(
-                  fontSize: 35,
-                  color: mainText,
-                ),
+                style: TextStyle(fontSize: 35, color: mainText),
                 onChanged: (value) {
                   setState(() {});
                 },
@@ -331,10 +233,7 @@ Future<void> _login() async {
                   controller: passwordController,
                   obscureText: !showPassword,
                   cursorColor: isDark ? mint : navy,
-                  style: TextStyle(
-                    fontSize: 30,
-                    color: mainText,
-                  ),
+                  style: TextStyle(fontSize: 30, color: mainText),
                   onChanged: (value) {
                     setState(() {});
                   },
@@ -374,10 +273,7 @@ Future<void> _login() async {
 
                     Text(
                       'Show Password',
-                      style: TextStyle(
-                        fontSize: 27,
-                        color: secondaryText,
-                      ),
+                      style: TextStyle(fontSize: 27, color: secondaryText),
                     ),
                   ],
                 ),
@@ -399,10 +295,7 @@ Future<void> _login() async {
                           : const Color(0xFF64748B),
                       disabledForegroundColor: Colors.white,
                       padding: const EdgeInsets.all(5),
-                      side: BorderSide(
-                        color: isDark ? navy : mint,
-                        width: 3,
-                      ),
+                      side: BorderSide(color: isDark ? navy : mint, width: 3),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(13),
                       ),
