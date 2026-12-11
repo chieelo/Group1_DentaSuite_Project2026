@@ -271,7 +271,6 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _basicInformationHeader(context),
-          _info(context, 'Patient ID', _value('p_id')),
           _info(context, 'Full Name', _value('name')),
           _info(context, 'Age', _ageText()),
           _info(context, 'Gender', _value('gender')),
@@ -400,16 +399,14 @@ class _PatientDetailsScreenState extends State<PatientDetailsScreen> {
     return ToothChartScreen(patientId: patientId, userLevel: widget.userLevel);
   }
 
-Widget _treatmentHistory(BuildContext context) {
-  final pId = (patient['p_id'] ?? '').trim();
-  final id = (patient['id'] ?? '').trim();
+  Widget _treatmentHistory(BuildContext context) {
+    final pId = (patient['p_id'] ?? '').trim();
+    final id = (patient['id'] ?? '').trim();
 
-  final patientId = pId.isNotEmpty ? pId : id;
+    final patientId = pId.isNotEmpty ? pId : id;
 
-  return TreatmentHistoryTab(
-    patientId: patientId,
-  );
-}
+    return TreatmentHistoryTab(patientId: patientId);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -476,28 +473,6 @@ Widget _treatmentHistory(BuildContext context) {
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: colors.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-
-                        RichText(
-                          text: TextSpan(
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              color: colors.onSurfaceVariant,
-                            ),
-                            children: [
-                              const TextSpan(
-                                text: 'Patient ID: ',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              TextSpan(
-                                text: _value('p_id'),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.normal,
-                                ),
-                              ),
-                            ],
                           ),
                         ),
                       ],
