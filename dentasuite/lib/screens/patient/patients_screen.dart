@@ -376,10 +376,10 @@ class _PatientsScreenState extends State<PatientsScreen> {
 
                                 const SizedBox(height: 2),
 
-                                Text(
-                                  'Patient ID: $id',
-                                  style: ts(context, 11, sub: true),
-                                ),
+                                // Text(
+                                //   'Patient ID: $id',
+                                //   style: ts(context, 11, sub: true),
+                                // ),
 
                                 Text(phone, style: ts(context, 11, sub: true)),
                               ],
